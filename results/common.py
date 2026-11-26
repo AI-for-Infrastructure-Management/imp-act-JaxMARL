@@ -80,6 +80,60 @@ def best_checkpoint(map_name, algorithm, rank=1):
     return row, folder
 
 
+# Hyperparameter tuning: base configs (relative to experiments/) and training scripts
+TUNING_CONFIG_DIR = "config/hyper_parameter_tuning/cologne_v1"
+TUNING_SCRIPTS = {
+    "vdn_rnn": "vdn_rnn_road_env.py",
+    "qmix_rnn": "qmix_rnn_road_env.py",
+    "pqn_rnn": "pqn_vdn_rnn_road_env.py",
+    "mappo_rnn": "mappo_rnn_road_env.py",
+    "ippo_rnn": "ippo_rnn_road_env.py",
+}
+
+
+def tuning_commands():
+    """Training command of every hyperparameter tuning run, to be run from the repository root.
+
+    A run is the base config of its algorithm with the run's hyperparameters from
+    tuning_results.parquet as overrides. Only keys of the base config are passed, as the file
+    also holds values that the training scripts derive themselves (FC_DIM_SIZE). A column that
+    is empty for some algorithms stores integers and booleans as floats, so whole-number
+    floats are passed as integers and the switches of the base config as booleans.
+    """
+    import pandas as pd
+    from omegaconf import OmegaConf
+
+    tuning = pd.read_parquet(data_file("tuning_results.parquet"))
+    runs = tuning.groupby(["algorithm", "COMBO_ID", "SEED"]).first()
+    base_configs = {
+        algorithm: OmegaConf.load(
+            REPO_ROOT / "experiments" / TUNING_CONFIG_DIR / f"{algorithm}_road_env.yaml"
+        )
+        for algorithm in TUNING_SCRIPTS
+    }
+    def restore_type(value, base_value):
+        if isinstance(base_value, bool):
+            return bool(value)
+        if isinstance(value, float) and value.is_integer():
+            return int(value)
+        return value
+
+    commands = []
+    for (algorithm, combo_id, seed), run in runs.iterrows():
+        base = base_configs[algorithm]
+        overrides = [
+            f"{key}={restore_type(value, base[key])}"
+            for key, value in run.dropna().items()
+            if key in base
+        ]
+        commands.append(
+            f"python experiments/{TUNING_SCRIPTS[algorithm]} --config-path {TUNING_CONFIG_DIR} "
+            f"--config-name {algorithm}_road_env SEED={int(seed)} +COMBO_ID={combo_id} "
+            + " ".join(overrides)
+        )
+    return commands
+
+
 # ---------------------------------------------------------------------------
 # Comparison protocol: returns relative to the prioritized segment-based heuristic H_PS
 # ---------------------------------------------------------------------------

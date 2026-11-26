@@ -42,14 +42,25 @@ Each run trains for 50M environment steps, saves a checkpoint after every 1% of 
 
 ## Hyperparameter tuning
 
-We tune the hyperparameters of each algorithm on `Cologne-v1` with a random search over 50 hyperparameter combinations, each trained with 3 seeds. The search space of each algorithm is defined in the W&B sweep files in `experiments/config/hyper_parameter_tuning/cologne_v1/`, and a sweep is started with
+We tune the hyperparameters of each algorithm on `Cologne-v1` with a random search over 50 different hyperparameter combinations, drawn from the search space in `experiments/config/hyper_parameter_tuning/cologne_v1/{ALG}_sweep.yaml`. Each combination is trained with the seeds 101, 102 and 103 for 20M (VDN, QMIX) or 50M (PQN-VDN, MAPPO, IPPO) environment steps, and evaluated on 1,000 episodes after every 1% of the training updates.
+
+The hyperparameters of all 750 runs are released in `tuning_results.parquet`, together with the algorithm, combination (`COMBO_ID`) and seed of each run. `tuning_commands` in `results/common.py` turns them into the training command of every run, which applies the run's hyperparameters to the base config of its algorithm. The commands are printed with
 
 ```bash
-wandb sweep experiments/config/hyper_parameter_tuning/cologne_v1/{ALG}_sweep.yaml
-wandb agent {SWEEP_ID}
+cd results
+python -c "from common import tuning_commands; print(*tuning_commands(), sep='\n')"
 ```
 
-where `{ALG}` is one of `vdn`, `qmix`, `pqn`, `mappo` and `ippo`, and `{SWEEP_ID}` is the ID printed by `wandb sweep`. Since the search is random, a new sweep samples different combinations than the ones in the paper. The combinations of the paper, together with their learning curves, are released in `tuning_results.parquet` and analysed in [`results/nb_hyperparameter_tuning.ipynb`](results/nb_hyperparameter_tuning.ipynb).
+and each of them trains one run from the repository root. For instance, the first seed of the selected VDN combination is trained with
+
+```bash
+python experiments/vdn_rnn_road_env.py --config-path config/hyper_parameter_tuning/cologne_v1 \
+    --config-name vdn_rnn_road_env SEED=101 +COMBO_ID=C0011 ... HIDDEN_SIZE=512 ... LR=0.0001 ...
+```
+
+The runs are independent of each other and can be trained in any order. To run a new search over the same search space instead, see [`hyperparameter_tuning.md`](hyperparameter_tuning.md).
+
+For each algorithm, we rank the combinations by the mean, over the 3 seeds, of the best test return of each run, and train the best combination in the final runs. Apart from the W&B project and storing the evaluation returns, the configs of the final runs differ from the tuning runs of the selected combinations only in the evaluation on 10,000 instead of 1,000 episodes, and, for VDN and QMIX, in the training for 50M instead of 20M environment steps. Since `EPS_DECAY` is given as a fraction of the training, it is scaled by 20/50 for these two algorithms, so that the exploration decays over the same number of steps. The tuning runs of the paper, with their learning curves, are released in `tuning_results.parquet` and analysed in [`results/nb_hyperparameter_tuning.ipynb`](results/nb_hyperparameter_tuning.ipynb).
 
 # Evaluation
 
