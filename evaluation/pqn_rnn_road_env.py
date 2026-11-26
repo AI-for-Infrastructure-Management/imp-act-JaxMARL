@@ -1,6 +1,6 @@
 """
 This file contains code adapted from the original in the process of creating the imp-act adaption of JaxMARL under the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0)
-Original file: baselines/QLearning/pqn_vdn_rnn.py
+Original file: https://github.com/FLAIROx/JaxMARL/blob/08bf97ffb22f775c8dff77967811eb41922127ea/baselines/QLearning/pqn_vdn_rnn.py
 """
 import os
 import copy
