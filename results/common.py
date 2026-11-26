@@ -111,6 +111,7 @@ def tuning_commands():
         )
         for algorithm in TUNING_SCRIPTS
     }
+
     def restore_type(value, base_value):
         if isinstance(base_value, bool):
             return bool(value)
@@ -192,7 +193,7 @@ def best_per_run(data, map_name):
 # Names
 # ---------------------------------------------------------------------------
 # Paper order of the algorithms
-ALGORITHMS = ["vdn_rnn", "vdn_ba_rnn", "qmix_rnn", "pqn_rnn", "mappo_rnn", "ippo_rnn"]
+ALGORITHMS = ["vdn_rnn", "vdn_ba_rnn", "qmix_rnn", "mappo_rnn", "ippo_rnn"]
 ALGORITHM_NAMES = {
     "vdn_rnn": "VDN",
     "qmix_rnn": "QMIX",

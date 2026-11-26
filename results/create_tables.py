@@ -5,7 +5,7 @@ seed and per scenario, and the heuristic baselines, from results.csv, heuristics
 vdn_variants.csv.
 
 Hyperparameters (Tables 14-18), straight from the repo's YAML configs. For each algorithm
-(VDN, QMIX, PQN-VDN, MAPPO, IPPO) this pulls together three stages of a config -- the
+(VDN, QMIX, MAPPO, IPPO) this pulls together three stages of a config -- the
 convergence pilot, the Cologne-v1 tuning-sweep search space, and the selected final-run
 config -- into one four-column table (Hyperparameter | Pilot | Search space | Selected),
 written as a LaTeX booktabs table to tables/Table_14_18_Hyperparameters.tex. No number is
@@ -224,7 +224,6 @@ def generate_latex_table_scenarios(
         "vdn_ba_rnn",
         "vdn_rnn",
         "qmix_rnn",
-        "pqn_rnn",
         "mappo_rnn",
         "ippo_rnn",
     ]  # VDN_BA next to H_PS
@@ -275,7 +274,7 @@ def generate_latex_table_scenarios(
                 + r" \\"
             )
             latex_lines.append(
-                r"    & {\footnotesize\color{gray} $\text{H}_\text{PS}$: $"
+                r"    & {\footnotesize $\text{H}_\text{PS}$: $"
                 + format_heuristic_value(h_stats["mean"])
                 + "$} & "
                 + format_ci(h_stats)
@@ -350,7 +349,6 @@ def generate_latex_table_per_seed(
         "vdn_ba_rnn",
         "vdn_rnn",
         "qmix_rnn",
-        "pqn_rnn",
         "mappo_rnn",
         "ippo_rnn",
     ]
@@ -425,7 +423,7 @@ def generate_latex_table_per_seed(
             lo, hi = (normalize(v, h_mean) for v in (h["lower_95ci"], h["upper_95ci"]))
             h_strs.append(
                 f"0.00\\% \\; {{[{lo:.2f}\\,, {hi:.2f}]}} \\quad "
-                f"{{\\footnotesize\\color{{gray}} ${format_heuristic_value(h_mean)}$}}"
+                f"{{\\footnotesize ${format_heuristic_value(h_mean)}$}}"
             )
 
         same_as_prev = k > 0 and blocks[k - 1][0] == display_name
@@ -965,8 +963,7 @@ def label_for(key):
     return key
 
 
-# PQN-VDN goes last, and QMIX/IPPO each close out a page (see write_hyperparameter_latex).
-ALG_ORDER = ["vdn_rnn", "qmix_rnn", "mappo_rnn", "ippo_rnn", "pqn_rnn"]
+ALG_ORDER = ["vdn_rnn", "qmix_rnn", "mappo_rnn", "ippo_rnn"]
 CLEARPAGE_AFTER = {"ippo_rnn"}
 DASH = "—"
 
@@ -1390,7 +1387,6 @@ COMPUTE_LATEX_PATH = TABLES_DIR / "Table_19_Compute_Usage.tex"
 # Table layout -- single label mapping per concept, used by both renderings
 # ---------------------------------------------------------------------------
 ALG_COL_ORDER = [
-    "pqn_rnn",
     "vdn_rnn",
     "qmix_rnn",
     "mappo_rnn",
@@ -1484,7 +1480,7 @@ def row_key_of(rec):
 
 
 def assign_rows(work):
-    work = work.copy()
+    work = work[work["alg"].isin(ALG_COL_ORDER)].copy()
     work["row_key"] = work.apply(row_key_of, axis=1)
     work["col"] = work["alg"]
     return work

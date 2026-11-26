@@ -5,8 +5,6 @@ files, if missing, are automatically downloaded from [Zenodo](https://zenodo.org
 to `data/`. Apart from the policy rollouts, everything runs within a few seconds on a CPU.
 
 ```bash
-pip install pyarrow  # reads the .parquet files
-
 python results/create_figures.py   # figures/Figure_3 ... Figure_11, Extra_Figure_*.pdf
 python results/create_tables.py    # tables/*.tex
 ```
@@ -17,6 +15,11 @@ the rollouts, we provide the `--skip-figure-11` flag. The notebooks are run from
 (`cd results`).
 
 In addition, `create_figures.py` creates `Extra_Figure_*.pdf`, which are not used in the paper.
+
+The figures use the fonts Times New Roman and CMU Typewriter Text (on Ubuntu, the packages
+`ttf-mscorefonts-installer` and `fonts-cmu`). Without them, matplotlib falls back to DejaVu Sans.
+If matplotlib has run before the fonts were installed, delete its font cache
+(`fontlist-*.json` in `~/.cache/matplotlib`) so that it finds them.
 
 ## Files
 
