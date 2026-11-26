@@ -59,6 +59,7 @@ algs = [
   "tqdm>=4.66.0",
   "pyarrow",
   "seaborn",
+  "pandas[output-formatting]",
 ]
 dev = [
   "pytest",
