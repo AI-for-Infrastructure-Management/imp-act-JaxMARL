@@ -1,6 +1,6 @@
 # Reproducing the results
 
-This guide describes how to reproduce the results of the paper "IMP-act: Benchmarking MARL for Infrastructure Management Planning at Scale with JAX". It covers the training of the MARL algorithms, the hyperparameter tuning, the evaluation of the released checkpoints, the heuristic baselines, and the figures and tables of the paper. Before starting, follow the setup instructions in the [README](README.md) to install the required packages.
+This guide describes how to reproduce the results of the paper "IMP-act: JAX-Accelerated Benchmarks for Multi-Agent Reinforcement Learning for Scaling Infrastructure Management Planning". It covers the training of the MARL algorithms, the hyperparameter tuning, the evaluation of the released checkpoints, the heuristic baselines, and the figures and tables of the paper. Before starting, follow the setup instructions in the [README](README.md) to install the required packages.
 
 # Training
 
@@ -19,7 +19,6 @@ where `{SCRIPT}` and `{CONFIG}` depend on the algorithm,
 |---|---|---|
 | VDN | `vdn_rnn_road_env.py` | `vdn_rnn_road_env` |
 | QMIX | `qmix_rnn_road_env.py` | `qmix_rnn_road_env` |
-| PQN-VDN | `pqn_vdn_rnn_road_env.py` | `pqn_vdn_rnn_road_env` |
 | MAPPO | `mappo_rnn_road_env.py` | `mappo_rnn_road_env` |
 | IPPO | `ippo_rnn_road_env.py` | `ippo_rnn_road_env` |
 
@@ -42,9 +41,9 @@ Each run trains for 50M environment steps, saves a checkpoint after every 1% of 
 
 ## Hyperparameter tuning
 
-We tune the hyperparameters of each algorithm on `Cologne-v1` with a random search over 50 different hyperparameter combinations, drawn from the search space in `experiments/config/hyper_parameter_tuning/cologne_v1/{ALG}_sweep.yaml`. Each combination is trained with the seeds 101, 102 and 103 for 20M (VDN, QMIX) or 50M (PQN-VDN, MAPPO, IPPO) environment steps, and evaluated on 1,000 episodes after every 1% of the training updates.
+We tune the hyperparameters of each algorithm on `Cologne-v1` with a random search over 50 different hyperparameter combinations, drawn from the search space in `experiments/config/hyper_parameter_tuning/cologne_v1/{ALG}_sweep.yaml`. Each combination is trained with the seeds 101, 102 and 103 for 20M (VDN, QMIX) or 50M (MAPPO, IPPO) environment steps, and evaluated on 1,000 episodes after every 1% of the training updates.
 
-The hyperparameters of all 750 runs are released in `tuning_results.parquet`, together with the algorithm, combination (`COMBO_ID`) and seed of each run. `tuning_commands` in `results/common.py` turns them into the training command of every run, which applies the run's hyperparameters to the base config of its algorithm. The commands are printed with
+The hyperparameters and learning curves of the tuning runs are released in `tuning_results.parquet`, together with the algorithm, combination (`COMBO_ID`) and seed of each run. `tuning_commands` in `results/common.py` turns them into the training command of every run, which applies the run's hyperparameters to the base config of its algorithm. The commands are printed with
 
 ```bash
 cd results
@@ -60,7 +59,7 @@ python experiments/vdn_rnn_road_env.py --config-path config/hyper_parameter_tuni
 
 The runs are independent of each other and can be trained in any order. To run a new search over the same search space instead, see [`hyperparameter_tuning.md`](hyperparameter_tuning.md).
 
-For each algorithm, we rank the combinations by the mean, over the 3 seeds, of the best test return of each run, and train the best combination in the final runs. Apart from the W&B project and storing the evaluation returns, the configs of the final runs differ from the tuning runs of the selected combinations only in the evaluation on 10,000 instead of 1,000 episodes, and, for VDN and QMIX, in the training for 50M instead of 20M environment steps. Since `EPS_DECAY` is given as a fraction of the training, it is scaled by 20/50 for these two algorithms, so that the exploration decays over the same number of steps. The tuning runs of the paper, with their learning curves, are released in `tuning_results.parquet` and analysed in [`results/nb_hyperparameter_tuning.ipynb`](results/nb_hyperparameter_tuning.ipynb).
+For each algorithm, we rank the combinations by the mean, over the 3 seeds, of the best test return of each run, and train the best combination in the final runs. Apart from the W&B project and storing the evaluation returns, the configs of the final runs differ from the tuning runs of the selected combinations only in the evaluation on 10,000 instead of 1,000 episodes, and, for VDN and QMIX, in the training for 50M instead of 20M environment steps. Since `EPS_DECAY` is given as a fraction of the training, it is scaled by 20/50 for these two algorithms, so that the exploration decays over the same number of steps. The tuning runs are analysed in [`results/nb_hyperparameter_tuning.ipynb`](results/nb_hyperparameter_tuning.ipynb).
 
 # Evaluation
 
@@ -86,7 +85,7 @@ A checkpoint is then evaluated with the evaluation script of its algorithm,
 python evaluation/{ALG}_road_env.py CHECKPOINT_PATH={CHECKPOINT_PATH} STEP={STEP} TEST_NUM_ENVS=1000
 ```
 
-where `{ALG}` is one of `vdn_rnn`, `vdn_ba_rnn`, `qmix_rnn`, `pqn_rnn`, `mappo_rnn` and `ippo_rnn`, `{CHECKPOINT_PATH}` is the extracted checkpoint folder, and `{STEP}` is the step in its name. For instance, the best VDN checkpoint on `Cologne-v1` is evaluated with
+where `{ALG}` is one of `vdn_rnn`, `vdn_ba_rnn`, `qmix_rnn`, `mappo_rnn` and `ippo_rnn`, `{CHECKPOINT_PATH}` is the extracted checkpoint folder, and `{STEP}` is the step in its name. For instance, the best VDN checkpoint on `Cologne-v1` is evaluated with
 
 ```bash
 python evaluation/vdn_rnn_road_env.py \
@@ -113,7 +112,7 @@ python evaluation/generate_eval_returns.py --config-path config/final_run_evalua
     EVALUATION_PATH={EVALUATION_PATH}
 ```
 
-where `{ENV}` is one of `toy_example_v2`, `cologne_v1` and `cologne_bonn_dusseldorf_v1`, and `{EVALUATION_PATH}` is the folder with the VDN training runs. The returns are written to `eval_returns/vdn_ba_rnn/` in each run folder, next to the returns stored during training, and the statistics of all returns below `{EVALUATION_PATH}` are computed when the script finishes. Runs trained without `STORE_EVAL_RETURNS` are evaluated in the same way with `--config-name {ALG}`, where `{ALG}` is one of `vdn_rnn`, `qmix_rnn`, `pqn_rnn`, `mappo_rnn` and `ippo_rnn`. By default, all 10,000 evaluation episodes run in parallel (5,000 on `CologneBonnDusseldorf-v1`), and lowering `TEST_NUM_ENVS` reduces the GPU memory usage. Both steps and their options are described in [`evaluation/README.md`](evaluation/README.md).
+where `{ENV}` is one of `toy_example_v2`, `cologne_v1` and `cologne_bonn_dusseldorf_v1`, and `{EVALUATION_PATH}` is the folder with the VDN training runs. The returns are written to `eval_returns/vdn_ba_rnn/` in each run folder, next to the returns stored during training, and the statistics of all returns below `{EVALUATION_PATH}` are computed when the script finishes. Runs trained without `STORE_EVAL_RETURNS` are evaluated in the same way with `--config-name {ALG}`, where `{ALG}` is one of `vdn_rnn`, `qmix_rnn`, `mappo_rnn` and `ippo_rnn`. By default, all 10,000 evaluation episodes run in parallel (5,000 on `CologneBonnDusseldorf-v1`), and lowering `TEST_NUM_ENVS` reduces the GPU memory usage. Both steps and their options are described in [`evaluation/README.md`](evaluation/README.md).
 
 # Heuristics
 

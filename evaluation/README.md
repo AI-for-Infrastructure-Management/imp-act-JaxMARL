@@ -70,25 +70,22 @@ Step 2 runs automatically at the end unless you pass `WRITE_RESULTS_TABLE=false`
 | **ToyExample-v2** | VDN | `python evaluation/generate_eval_returns.py --config-path "config/final_run_evaluations/toy_example_v2/" --config-name "vdn_rnn"` |
 |  | VDN-BA | `python evaluation/generate_eval_returns.py --config-path "config/final_run_evaluations/toy_example_v2/" --config-name "vdn_ba_rnn"` |
 |  | QMIX | `python evaluation/generate_eval_returns.py --config-path "config/final_run_evaluations/toy_example_v2/" --config-name "qmix_rnn"` |
-|  | PQN | `python evaluation/generate_eval_returns.py --config-path "config/final_run_evaluations/toy_example_v2/" --config-name "pqn_rnn"` |
 |  | MAPPO | `python evaluation/generate_eval_returns.py --config-path "config/final_run_evaluations/toy_example_v2/" --config-name "mappo_rnn"` |
 |  | IPPO | `python evaluation/generate_eval_returns.py --config-path "config/final_run_evaluations/toy_example_v2/" --config-name "ippo_rnn"` |
 | **Cologne-v1** | VDN | `python evaluation/generate_eval_returns.py --config-path "config/final_run_evaluations/cologne_v1/" --config-name "vdn_rnn"` |
 |  | VDN-BA | `python evaluation/generate_eval_returns.py --config-path "config/final_run_evaluations/cologne_v1/" --config-name "vdn_ba_rnn"` |
 |  | QMIX | `python evaluation/generate_eval_returns.py --config-path "config/final_run_evaluations/cologne_v1/" --config-name "qmix_rnn"` |
-|  | PQN | `python evaluation/generate_eval_returns.py --config-path "config/final_run_evaluations/cologne_v1/" --config-name "pqn_rnn"` |
 |  | MAPPO | `python evaluation/generate_eval_returns.py --config-path "config/final_run_evaluations/cologne_v1/" --config-name "mappo_rnn"` |
 |  | IPPO | `python evaluation/generate_eval_returns.py --config-path "config/final_run_evaluations/cologne_v1/" --config-name "ippo_rnn"` |
 | **CologneBonnDusseldorf-v1** | VDN | `python evaluation/generate_eval_returns.py --config-path "config/final_run_evaluations/cologne_bonn_dusseldorf_v1/" --config-name "vdn_rnn"` |
 |  | VDN-BA | `python evaluation/generate_eval_returns.py --config-path "config/final_run_evaluations/cologne_bonn_dusseldorf_v1/" --config-name "vdn_ba_rnn"` |
 |  | QMIX | `python evaluation/generate_eval_returns.py --config-path "config/final_run_evaluations/cologne_bonn_dusseldorf_v1/" --config-name "qmix_rnn"` |
-|  | PQN | `python evaluation/generate_eval_returns.py --config-path "config/final_run_evaluations/cologne_bonn_dusseldorf_v1/" --config-name "pqn_rnn"` |
 |  | MAPPO | `python evaluation/generate_eval_returns.py --config-path "config/final_run_evaluations/cologne_bonn_dusseldorf_v1/" --config-name "mappo_rnn"` |
 |  | IPPO | `python evaluation/generate_eval_returns.py --config-path "config/final_run_evaluations/cologne_bonn_dusseldorf_v1/" --config-name "ippo_rnn"` |
 
 ### A whole environment at once
 
-The tree walk means an environment root covers all six algorithms in one pass. There is a config for this only for ToyExample-v2; for the other two, point `EVALUATION_PATH` at the environment root yourself.
+The tree walk means an environment root covers all algorithms in one pass. There is a config for this only for ToyExample-v2; for the other two, point `EVALUATION_PATH` at the environment root yourself.
 
 | Env | Command |
 |---|---|

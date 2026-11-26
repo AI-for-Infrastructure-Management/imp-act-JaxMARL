@@ -4,7 +4,7 @@ The hyperparameters of each algorithm are tuned with a random search. A sweep fi
 
 ## Sweep files
 
-Each algorithm has a sweep file `experiments/config/hyper_parameter_tuning/cologne_v1/{ALG}_sweep.yaml` with a base config `{ALG}_rnn_road_env.yaml` next to it, where `{ALG}` is one of `vdn`, `qmix`, `pqn`, `mappo` and `ippo`. The sampler reads two entries of the sweep file:
+Each algorithm has a sweep file `experiments/config/hyper_parameter_tuning/cologne_v1/{ALG}_sweep.yaml` with a base config `{ALG}_rnn_road_env.yaml` next to it, where `{ALG}` is one of `vdn`, `qmix`, `mappo` and `ippo`. The sampler reads two entries of the sweep file:
 
 - `parameters`: every hyperparameter is either fixed with `value: x` or searched with `values: [a, b, c]`. A parameter whose name starts with `_` is a group, whose values each set several config keys together. For example, `_MIXER_SIZE` in `qmix_sweep.yaml` couples the embedding and hypernetwork sizes of the QMIX mixer.
 - `SWEEP_SEEDS`: the training seeds. Every combination is trained once per seed, or, without `SWEEP_SEEDS`, once with the `SEED` of the base config.
@@ -36,7 +36,6 @@ where `{RUN}` is the name of the config without `.yaml`, for example `C0007_seed
 |---|---|
 | `vdn` | `vdn_rnn_road_env.py` |
 | `qmix` | `qmix_rnn_road_env.py` |
-| `pqn` | `pqn_vdn_rnn_road_env.py` |
 | `mappo` | `mappo_rnn_road_env.py` |
 | `ippo` | `ippo_rnn_road_env.py` |
 
