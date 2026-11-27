@@ -9,6 +9,7 @@ data before the heavy imports.
 import csv
 import functools
 import os
+import sys
 import tarfile
 import urllib.request
 from pathlib import Path
@@ -36,7 +37,7 @@ ZENODO_FILES_URL = "https://zenodo.org/records/24175731/files"
 def download(name, path):
     """Download the release file `name` to `path`."""
     path.parent.mkdir(parents=True, exist_ok=True)
-    print(f"Downloading {name} from {ZENODO_FILES_URL}")
+    print(f"Downloading {name} from {ZENODO_FILES_URL}", file=sys.stderr)
     partial = path.with_name(f"{path.name}.part")  # renamed once complete
     urllib.request.urlretrieve(f"{ZENODO_FILES_URL}/{name}?download=1", partial)
     partial.rename(path)
@@ -58,13 +59,18 @@ def best_checkpoint(map_name, algorithm, rank=1):
     """
     with open(data_file("results.csv")) as f:
         row = next(
-            r
-            for r in csv.DictReader(f)
-            if r["map_name"] == map_name
-            and r["algorithm"] == algorithm
-            and r["rank"]
-            and int(float(r["rank"])) == rank
+            (
+                r
+                for r in csv.DictReader(f)
+                if r["map_name"] == map_name
+                and r["algorithm"] == algorithm
+                and r["rank"]
+                and int(float(r["rank"])) == rank
+            ),
+            None,
         )
+    if row is None:
+        raise ValueError(f"No released rank-{rank} checkpoint of {algorithm} on {map_name}")
     folder = CHECKPOINT_DIR / row["release_folder"]
     if not folder.exists():
         archive = CHECKPOINT_DIR / row["release_archive"]
