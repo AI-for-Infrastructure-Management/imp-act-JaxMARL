@@ -1,5 +1,5 @@
 version = 1
-revision = 3
+revision = 5
 requires-python = ">=3.10"
 resolution-markers = [
     "python_full_version < '3.11' and sys_platform == 'linux'",
@@ -908,6 +908,7 @@ wheels = [
 [[package]]
 name = "jaxmarl"
 source = { editable = "." }
+default-groups = ["imp-act"]
 dependencies = [
     { name = "brax" },
     { name = "chex" },
@@ -918,6 +919,7 @@ dependencies = [
     { name = "matplotlib" },
     { name = "mujoco" },
     { name = "pillow" },
+    { name = "pyyaml" },
     { name = "safetensors" },
     { name = "scipy" },
 ]
@@ -929,6 +931,7 @@ algs = [
     { name = "hydra-core" },
     { name = "omegaconf" },
     { name = "optax" },
+    { name = "pandas", extra = ["output-formatting"] },
     { name = "pettingzoo" },
     { name = "pyarrow" },
     { name = "seaborn" },
@@ -967,14 +970,16 @@ requires-dist = [
     { name = "mujoco", specifier = "==3.1.3" },
     { name = "omegaconf", marker = "extra == 'algs'", specifier = ">=2.3.0" },
     { name = "optax", marker = "extra == 'algs'", specifier = "==0.2.4" },
+    { name = "pandas", extras = ["output-formatting"], marker = "extra == 'algs'" },
     { name = "pettingzoo", marker = "extra == 'algs'", specifier = ">=1.24.3" },
     { name = "pillow" },
     { name = "pyarrow", marker = "extra == 'algs'" },
     { name = "pygame", marker = "extra == 'dev'" },
     { name = "pytest", marker = "extra == 'dev'" },
+    { name = "pyyaml" },
     { name = "safetensors" },
     { name = "scipy", specifier = "<=1.12" },
-    { name = "seaborn", marker = "extra == 'algs'" },
+    { name = "seaborn", marker = "extra == 'algs'", specifier = ">=0.13" },
     { name = "tqdm", marker = "extra == 'algs'", specifier = ">=4.66.0" },
     { name = "wandb", marker = "extra == 'algs'" },
 ]
@@ -1645,6 +1650,12 @@ wheels = [
     { url = "https://files.pythonhosted.org/packages/54/be/98b894bef9acfc310de70fc03524473a9695981e1e87c7afa56ada08f016/pandas-2.1.4-cp312-cp312-manylinux_2_17_aarch64.manylinux2014_aarch64.whl", hash = "sha256:b0513a132a15977b4a5b89aabd304647919bc2169eac4c8536afb29c07c23540", size = 14288250, upload-time = "2023-12-08T15:37:55.263Z" },
     { url = "https://files.pythonhosted.org/packages/5b/5f/076b1ce74f80df0a9db244d30e30c4d4dee45342cbfa5f3e01f64cadf663/pandas-2.1.4-cp312-cp312-manylinux_2_17_x86_64.manylinux2014_x86_64.whl", hash = "sha256:e9f17f2b6fc076b2a0078862547595d66244db0f41bf79fc5f64a5c4d635bead", size = 11673138, upload-time = "2023-12-08T15:37:59.209Z" },
     { url = "https://files.pythonhosted.org/packages/cc/a8/13dced3276ea4514909a80c8dd08b43ab23007b4949701e3d7ae2a8ccd2d/pandas-2.1.4-cp312-cp312-musllinux_1_1_x86_64.whl", hash = "sha256:45d63d2a9b1b37fa6c84a68ba2422dc9ed018bdaa668c7f47566a01188ceeec1", size = 12389903, upload-time = "2023-12-08T15:38:02.655Z" },
+]
+
+[package.optional-dependencies]
+output-formatting = [
+    { name = "jinja2" },
+    { name = "tabulate" },
 ]
 
 [[package]]
