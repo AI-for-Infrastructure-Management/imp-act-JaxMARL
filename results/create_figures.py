@@ -1514,6 +1514,54 @@ def create_speedup_figure(filename="Figure_3_JAX_Speedup", figsize=(2.916, 2.215
     print(f"Figures saved to {FIGURES_DIR}")
 
 
+def create_budget_overrun_figure(
+    algorithms=("vdn_rnn", "qmix_rnn", "mappo_rnn", "ippo_rnn"),
+    filename="Figure_Budget_Overrun_Rate",
+    figsize=(2.6, 1.65),
+):
+    """Budget-overrun rate of the best (rank-1) policy per map and algorithm: % of timesteps in
+    which its proposed joint action exceeds the budget, so the environment sets the actions of
+    some segments to do-nothing (mean over episodes, 95% CI)."""
+    overrun = pd.read_csv(data_file("overrun_rates.csv")).set_index(["map", "alg"])
+    maps = ["ToyExample-v2", "Cologne-v1", "CologneBonnDusseldorf-v1"]
+    map_labels = {
+        "ToyExample-v2": f"{tt('ToyExample')}\n(12 agents)",
+        "Cologne-v1": f"{tt('Cologne')}\n(60 agents)",
+        "CologneBonnDusseldorf-v1": f"{tt('CologneBonn')}\n{tt('Dusseldorf')}\n(178 agents)",
+    }
+    colors = dict(zip(algorithms, plt.cm.viridis(np.linspace(0, 0.9, len(algorithms))), strict=True))
+
+    plt.rcParams.update(PLOT_PARAMS)
+    fig, ax = plt.subplots(figsize=figsize)
+    width = 0.2
+    for i, alg in enumerate(algorithms):
+        xs = np.arange(len(maps)) + (i - (len(algorithms) - 1) / 2) * width
+        rows = [overrun.loc[(m, alg)] for m in maps]
+        values = [r["overrun_pct"] for r in rows]
+        bars = ax.bar(xs, values, 0.88 * width, color=colors[alg], edgecolor=BAR_EDGE, linewidth=0.5,
+                      yerr=[r["ci95_pct"] for r in rows], error_kw={"elinewidth": 0.5, "capsize": 1},
+                      label=ALGORITHM_NAMES[alg])
+        ax.bar_label(bars, labels=[f"{v:.0f}" for v in values], padding=2, fontsize=5)
+    ax.set_xlim(-0.55, len(maps) - 0.45)
+    ax.set_ylim(0, 60)
+    ax.yaxis.set_major_formatter(mticker.FuncFormatter(lambda y, pos: f"{y:.0f}%"))
+    ax.set_yticks([0, 20, 40, 60])
+    ax.tick_params(axis="both", labelsize=6, length=2.5)
+    ax.set_xticks(range(len(maps)))
+    ax.set_xticklabels([map_labels[m] for m in maps], fontsize=6, va="top")
+    ax.set_ylabel("Budget overrun\n(% of timesteps)", fontsize=6.5)
+    ax.grid(axis="y", which="major", color="#e0e0e0", linewidth=0.4, alpha=0.6)
+    ax.set_axisbelow(True)
+    # One row above the axes, clear of the bars
+    ax.legend(loc="lower center", bbox_to_anchor=(0.5, 1.0), ncol=len(algorithms), frameon=False,
+              fontsize=6, handlelength=1.1, columnspacing=1.0, handletextpad=0.4, borderaxespad=0.2)
+
+    FIGURES_DIR.mkdir(parents=True, exist_ok=True)
+    plt.savefig(FIGURES_DIR / f"{filename}.pdf", bbox_inches="tight", pad_inches=0.02)
+    plt.close(fig)
+    print(f"Figure saved to {FIGURES_DIR / filename}.pdf")
+
+
 # Figure 11: one episode of the best VDN policy on Cologne-v1. The episode and segment were
 # chosen by inspection among episodes near the median return (episode 257 is at the median):
 # the segment's traffic responds to maintenance, the budget rejects several of its proposed
@@ -1826,6 +1874,7 @@ def create_figure_11(
 
 def main(skip_figure_11=False):
     create_speedup_figure()
+    create_budget_overrun_figure()
 
     data = load_results()
     baseline_heuristic_values = baseline_values()

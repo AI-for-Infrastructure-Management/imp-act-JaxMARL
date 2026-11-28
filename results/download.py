@@ -20,6 +20,7 @@ DATA_FILES = [
     "vdn_variants.csv",
     "vdn_curves.parquet",
     "compute_usage.csv",
+    "overrun_rates.csv",
 ]
 
 

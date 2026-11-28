@@ -9,6 +9,7 @@ Usage (from results/):
 """
 
 import argparse
+import importlib
 import sys
 from pathlib import Path
 
@@ -18,7 +19,6 @@ from omegaconf import OmegaConf
 from common import best_checkpoint
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "evaluation"))  # *_road_env.py modules
-from vdn_rnn_road_env import make_get_rollout_data  # noqa: E402
 
 from jaxmarl.wrappers.baselines import load_params
 
@@ -28,6 +28,9 @@ parser.add_argument("--alg", default="vdn_rnn")
 parser.add_argument("--episodes", type=int, default=1000)
 parser.add_argument("--seed", type=int, default=0)
 args = parser.parse_args()
+
+# Rollout of the algorithm's own networks, from evaluation/<alg>_road_env.py
+make_get_rollout_data = importlib.import_module(f"{args.alg}_road_env").make_get_rollout_data
 
 # The best final-run checkpoint (rank 1), from the Zenodo release
 best, run_dir = best_checkpoint(args.map, args.alg)

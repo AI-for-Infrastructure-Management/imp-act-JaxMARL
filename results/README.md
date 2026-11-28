@@ -34,7 +34,7 @@ If matplotlib has run before the fonts were installed, delete its font cache
 | `validate_budget_overrun_rate.py` | Share of timesteps in which the budget constraint changes the policy's actions |
 | `nb_rollout_data.ipynb` | Episode costs, constraints, actions and single-episode trajectories of a policy |
 | `nb_hyperparameter_tuning.ipynb` | Completeness, ranking and sensitivity of the hyperparameter sweep |
-| `data/` | The Zenodo record: `results.csv`, `heuristics.csv`, `tuning_results.parquet`, `vdn_variants.csv`, `vdn_curves.parquet`, `compute_usage.csv`, and `checkpoints/` (`rankNN.tar.gz` and the run folders extracted from them) |
+| `data/` | The Zenodo record: `results.csv`, `heuristics.csv`, `tuning_results.parquet`, `vdn_variants.csv`, `vdn_curves.parquet`, `compute_usage.csv`, `overrun_rates.csv`, and `checkpoints/` (`rankNN.tar.gz` and the run folders extracted from them) |
 | `figures/`, `tables/` | The generated figures (PDF) and LaTeX tables |
 
 ## Comparing a new method
