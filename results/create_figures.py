@@ -255,10 +255,12 @@ def boxplot_legend_entries(axes, full_legend=False):
     return handles, labels
 
 
-def add_boxplot_legend(axes, legend_ax, loc, full_legend=False):
+def add_boxplot_legend(axes, legend_ax, loc, full_legend=False, ncol=1):
     """Adds a single legend to legend_ax."""
     handles, labels = boxplot_legend_entries(axes, full_legend=full_legend)
-    legend_ax.legend(handles, labels, loc=loc, fontsize=7)
+    legend = legend_ax.legend(handles, labels, loc=loc, fontsize=7, ncol=ncol)
+    # A legend wider than its panel overlaps the next one and is left out of tight_layout
+    legend.set_in_layout(False)
     legend_ax.set_zorder(1)
 
 
@@ -281,6 +283,7 @@ def create_plots(
     title_fontsize=9,
     legend_panel=-1,
     legend_loc="lower right",
+    legend_ncol=1,
 ):
     """Main plotting function."""
     plt.rcParams.update(PLOT_PARAMS)
@@ -398,7 +401,9 @@ def create_plots(
         else:
             ax.set_ylabel("")
 
-    add_boxplot_legend(axes, axes[legend_panel], legend_loc, full_legend=full_legend)
+    add_boxplot_legend(
+        axes, axes[legend_panel], legend_loc, full_legend=full_legend, ncol=legend_ncol
+    )
     plt.tight_layout()
     plt.subplots_adjust(wspace=0.0)
 
@@ -603,21 +608,31 @@ def create_plots_combined(
             if ax.get_legend():
                 ax.legend_.remove()
 
-    # Full legend below the panels, inside the figure so its size is unchanged
+    # Full legend inside the panels, in two rows centred across the first two panels,
+    # where the lower part of the axes is empty
     handles, labels = boxplot_legend_entries(axes, full_legend=True)
-    plt.tight_layout(rect=(0, 0.07, 1, 0.965))
+    plt.tight_layout(rect=(0, 0, 1, 0.965))
     plt.subplots_adjust(wspace=0.0)
-    fig.legend(
+    fig.canvas.draw()
+    left, right = axes[0].get_position(), axes[min(1, num_envs - 1)].get_position()
+    legend = fig.legend(
         handles,
         labels,
         loc="lower center",
-        bbox_to_anchor=(0.5, 0.0),
+        bbox_to_anchor=((left.x0 + right.x1) / 2, left.y0 + 0.02 * left.height),
         ncol=3,
         fontsize=7,
-        frameon=False,
-        labelspacing=0.3,
-        borderaxespad=0.0,
+        handlelength=1.6,
+        columnspacing=0.9,
+        labelspacing=0.35,
+        handletextpad=0.5,
+        frameon=True,
+        framealpha=1.0,
+        facecolor="white",
+        edgecolor="0.8",
+        borderpad=0.5,
     )
+    legend.set_zorder(10)
 
     FIGURES_DIR.mkdir(parents=True, exist_ok=True)
     plt.savefig(FIGURES_DIR / f"{filename}.pdf", bbox_inches="tight")
@@ -1879,6 +1894,7 @@ def main(skip_figure_11=False):
         title_fontsize=8,  # fits the typewriter "Cologne" in the four titles
         legend_panel=0,
         legend_loc="lower left",
+        legend_ncol=2,
         figsize=(5.5, 3.4),
     )
 
@@ -1897,6 +1913,7 @@ def main(skip_figure_11=False):
         base_envs=["ToyExample-v2", "Cologne-v1", "CologneBonnDusseldorf-v1"],
         algorithms_to_plot=ALGORITHMS,
         filename="Figure_4_Envs_Constrained_vs_Unconstrained",
+        figsize=(6.54, 3.9),  # full text width and the previous height after the tight bounding box
         y_lims=(-40, 35),  # headroom for the H_PS and budget labels
         show_baseline=True,
         baseline_heuristic_values=baseline_heuristic_values,
