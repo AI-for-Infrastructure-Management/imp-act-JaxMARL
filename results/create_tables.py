@@ -751,13 +751,13 @@ def write_results_tables():
         scenario_header="Environment",
         caption=(
             r"Normalized expected return ($\Delta \bar{R}^\pi_0\%$) with 95\% confidence "
-            r"intervals (CI) for each algorithm and environment configuration, reporting the "
-            r"highest value achieved across all training seeds and evaluation checkpoints. The "
-            r"algorithm with the highest expected return in each environment is highlighted in "
+            r"intervals (CI) for each algorithm and environment, reporting the highest value "
+            r"achieved across all training seeds and evaluation checkpoints. The trained MARL "
+            r"policies with the highest expected return in each environment are highlighted in "
             r"bold, while algorithms whose 95\% CI overlaps with that of the highest-performing "
-            r"algorithm are underlined. $\text{H}_\text{PS}$ is the reference (0\%); its expected "
-            r"return is given under each scenario. $\text{VDN}_{\text{BA}}$$^*$ is a modified VDN "
-            r"policy described in Section~\ref{subsec:open_challenge}."
+            r"algorithm are underlined. $\text{H}_\text{PS}$ is the reference (0\%). "
+            r"$\text{VDN}_{\text{BA}}$$^*$: VDN with post-training budget-aware action selection "
+            r"(Section~\ref{subsec:open_challenge})."
         ),
         label="tab:best_model_returns",
         placement="!t",
@@ -1115,9 +1115,9 @@ def index_by_alg_name(dir_path):
 def discover():
     """Locate the pilot/base/final configs and sweep files, keyed by ALG_NAME.
 
-    We match by ALG_NAME rather than filename because the filenames aren't
-    consistent -- e.g. PQN-VDN's pilot/final files are named "pqn_vdn_*" but
-    its sweep file is "pqn_sweep.yaml".
+    Configs are matched by their ALG_NAME and sweep files by the algorithm in their
+    name, since the sweep files are named by the short algorithm name (e.g.
+    "vdn_sweep.yaml" for vdn_rnn).
     """
     pilot_idx = index_by_alg_name(PILOT_DIR)
     base_idx = index_by_alg_name(SWEEP_DIR)  # the hydra configs the sweeps overlay
@@ -1152,7 +1152,7 @@ def parse_algorithm(a, pilot_idx, base_idx, final_idx, sweeps):
     base = flatten_config(load_yaml(base_idx[a]))
     final = flatten_config(load_yaml(final_idx[a]))
     params = sweeps[a]["params"]
-    # The sweep file sets its own budget for VDN/QMIX/PQN-VDN, but MAPPO/IPPO
+    # The sweep file sets its own budget for VDN/QMIX, but MAPPO/IPPO
     # inherit TOTAL_TIMESTEPS from the base config it overlays.
     if "TOTAL_TIMESTEPS" in params and "value" in params["TOTAL_TIMESTEPS"]:
         sw_tt = params["TOTAL_TIMESTEPS"]["value"]
@@ -1480,7 +1480,7 @@ def row_key_of(rec):
 
 
 def assign_rows(work):
-    work = work[work["alg"].isin(ALG_COL_ORDER)].copy()
+    work = work.copy()
     work["row_key"] = work.apply(row_key_of, axis=1)
     work["col"] = work["alg"]
     return work

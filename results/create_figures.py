@@ -631,7 +631,6 @@ STEPS_PER_UPDATE = {
     "vdn_rnn": 32 * 51,
     "vdn_ba_rnn": 32 * 51,
     "qmix_rnn": 32 * 51,
-    "pqn_rnn": 128 * 51,
     "ippo_rnn": 64 * 128,
     "mappo_rnn": 64 * 256,
 }

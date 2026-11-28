@@ -91,7 +91,6 @@ TUNING_CONFIG_DIR = "config/hyper_parameter_tuning/cologne_v1"
 TUNING_SCRIPTS = {
     "vdn_rnn": "vdn_rnn_road_env.py",
     "qmix_rnn": "qmix_rnn_road_env.py",
-    "pqn_rnn": "pqn_vdn_rnn_road_env.py",
     "mappo_rnn": "mappo_rnn_road_env.py",
     "ippo_rnn": "ippo_rnn_road_env.py",
 }
@@ -203,7 +202,6 @@ ALGORITHMS = ["vdn_rnn", "vdn_ba_rnn", "qmix_rnn", "mappo_rnn", "ippo_rnn"]
 ALGORITHM_NAMES = {
     "vdn_rnn": "VDN",
     "qmix_rnn": "QMIX",
-    "pqn_rnn": "PQN-VDN",
     "ippo_rnn": "IPPO",
     "mappo_rnn": "MAPPO",
     "vdn_ba_rnn": r"VDN$_\text{BA}$",

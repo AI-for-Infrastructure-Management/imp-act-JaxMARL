@@ -195,22 +195,6 @@ class RolloutDataGenerator:
                 checkpoint_path, self.checkpoint_id, vmapped_seed, train_config
             )
 
-        elif self.alg in ["pqn_rnn", "pqn"]:
-            from pqn_rnn_road_env import (
-                load_checkpoint_agent,
-                make_get_rollout_data,
-                env_from_config,
-            )
-
-            # Initialise environment
-            env, _ = env_from_config(copy.deepcopy(train_config))
-            env = CTRolloutManager(env, batch_size=1, preprocess_obs=False)
-
-            train_config["MAX_ACTION_SPACE"] = env.max_action_space
-            loaded_params, _ = load_checkpoint_agent(
-                checkpoint_path, self.checkpoint_id, vmapped_seed, train_config
-            )
-
         else:
             raise NotImplementedError(f"Algorithm {self.alg} not supported.")
 
