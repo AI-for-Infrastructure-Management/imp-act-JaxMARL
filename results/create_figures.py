@@ -29,7 +29,9 @@ from common import (
     GOLD,
     PLOT_PARAMS,
     RELATIVE_PERFORMANCE_LABEL,
+    ROLLOUT_TIMES,
     TEAL,
+    VDN_TRAINING_TIMES,
     baseline_values,
     best_checkpoint,
     best_per_run,
@@ -212,7 +214,7 @@ def plot_baseline_line(ax, baseline_value):
         color="red",
         linestyle="-",
         linewidth=1,
-        label="Heuristic $\\text{H}_\\text{PS}$",
+        label="Prioritized Heuristic $\\text{H}_\\text{PS}$",
     )
 
     if abs(baseline_value) >= 1e9:
@@ -257,6 +259,7 @@ def add_boxplot_legend(axes, legend_ax, loc, full_legend=False):
     """Adds a single legend to legend_ax."""
     handles, labels = boxplot_legend_entries(axes, full_legend=full_legend)
     legend_ax.legend(handles, labels, loc=loc, fontsize=7)
+    legend_ax.set_zorder(1)
 
 
 def create_plots(
@@ -276,6 +279,8 @@ def create_plots(
     env_colors=None,
     full_legend=False,
     title_fontsize=9,
+    legend_panel=-1,
+    legend_loc="lower right",
 ):
     """Main plotting function."""
     plt.rcParams.update(PLOT_PARAMS)
@@ -288,6 +293,15 @@ def create_plots(
         axes = [axes]
 
     title_dict = title_dict if title_dict else ENV_PLOT_TITLES
+    lowest = np.nanmin(
+        [
+            value
+            for env_name in envs_to_plot
+            for alg, runs in best_checkpoints_all[env_name].items()
+            if alg in algorithms_to_plot
+            for value in runs.values()
+        ]
+    )
 
     for i, (ax, env_name) in enumerate(zip(axes, envs_to_plot, strict=True)):
         title = title_dict.get(env_name)
@@ -315,7 +329,9 @@ def create_plots(
         if env_colors and env_name in env_colors:
             boxplot_kwargs["color"] = env_colors[env_name]
         else:
-            boxplot_kwargs["palette"] = "viridis"
+            boxplot_kwargs.update(
+                hue="Algorithm", hue_order=panel_algorithms, palette="viridis", legend=False
+            )
 
         sns.boxplot(**boxplot_kwargs)
 
@@ -331,10 +347,11 @@ def create_plots(
         # Y-axis formatting
         ax.set_ylim(y_lims)
         y_min, y_max = ax.get_ylim()
+        y_floor = y_min if lowest < y_min else None
 
         ax.yaxis.set_major_formatter(
             mticker.FuncFormatter(
-                lambda y, pos, y_min=y_min: custom_y_labels(y, pos, y_min)
+                lambda y, pos, y_floor=y_floor: custom_y_labels(y, pos, y_floor)
             )
         )
 
@@ -381,7 +398,7 @@ def create_plots(
         else:
             ax.set_ylabel("")
 
-    add_boxplot_legend(axes, axes[-1], "lower right", full_legend=full_legend)
+    add_boxplot_legend(axes, axes[legend_panel], legend_loc, full_legend=full_legend)
     plt.tight_layout()
     plt.subplots_adjust(wspace=0.0)
 
@@ -607,14 +624,13 @@ def create_plots_combined(
     print(f"Figures saved to {FIGURES_DIR}")
 
 
-# Environment steps per update (NUM_ENVS * NUM_STEPS) of the final runs, from
-# experiments/config/final_runs on the final-run-configs branch (50M timesteps for every run).
+# Environment steps per update (NUM_ENVS * NUM_STEPS) of the final runs in
+# experiments/config/final_runs (50M timesteps for every run).
 # PPO checkpoints are indexed from update 0, the Q-learning ones from update 1.
 STEPS_PER_UPDATE = {
     "vdn_rnn": 32 * 51,
     "vdn_ba_rnn": 32 * 51,
     "qmix_rnn": 32 * 51,
-    "pqn_rnn": 128 * 51,
     "ippo_rnn": 64 * 128,
     "mappo_rnn": 64 * 256,
 }
@@ -802,15 +818,6 @@ def create_training_curves(
     print(f"Figures saved to {FIGURES_DIR}")
 
 
-# Wall-clock time (s) for 1,000 rollout episodes (Appendix D, Table "Speedup comparison")
-ROLLOUT_TIMES = {
-    "ToyExample-v2": {"numpy": 77.1, "numpy_mp": 7.8, "jax": 7.0},
-    "Cologne-v1": {"numpy": 540.0, "numpy_mp": 47.2, "jax": 7.0},
-    "CologneBonnDusseldorf-v1": {"numpy": 6301.3, "numpy_mp": 481.8, "jax": 26.4},
-}
-
-# End-to-end VDN training on CologneBonnDusseldorf (Appendix D): time (s) to 58,752,000 steps
-VDN_TRAINING_TIMES = {"numpy_epymarl": 1_987_397, "jax_jaxmarl": 21_952}
 
 
 def load_vdn_runs(env_name):
@@ -943,7 +950,7 @@ def box_legend(ax, loc, ncol=2):
             mlines.Line2D([], [], color="0.25", linewidth=1, marker="|", markersize=5),
         ],
         labels=[
-            "Heuristic $\\text{H}_\\text{PS}$",
+            "Prioritized Heuristic $\\text{H}_\\text{PS}$",
             "Box: 25th-75th percentile",
             "Line: median",
             "Whiskers: min / max",
@@ -1120,7 +1127,7 @@ def create_vdn_tuning_figure(
             "Line: median",
             "Whiskers: min / max",
             "Seed",
-            "Heuristic $\\text{H}_\\text{PS}$",
+            "Prioritized Heuristic $\\text{H}_\\text{PS}$",
         ],
         loc="lower left",
         bbox_to_anchor=(0, 0.06),
@@ -1266,26 +1273,33 @@ def format_duration(seconds):
 BAR_EDGE = "#2b2b2b"  # outline of the bars in the speedup figure
 
 
-def create_speedup_figure(filename="Figure_3_JAX_Speedup", figsize=(3.0, 2.0)):
-    """Wall-clock times of NumPy and JAX, with arrows marking the JAX speedup."""
+def create_speedup_figure(filename="Figure_3_JAX_Speedup", figsize=(2.916, 2.215)):
+    """Wall-clock times of NumPy and JAX, with arrows marking the JAX speedup.
+
+    The PDF is exactly `figsize`: the layout fits the axes and labels into it.
+    """
     plt.rcParams.update(PLOT_PARAMS)
-    fig, ax = plt.subplots(figsize=figsize)
+    fig, ax = plt.subplots(figsize=figsize, layout="constrained")
+    label_size, header_size = 7, 9
 
     envs = list(ROLLOUT_TIMES)
-    group_spacing = 1.55  # room for the speedup arrow and label between groups
+    group_spacing = 1.6  # room for the speedup arrow and label between groups
     x = np.arange(len(envs)) * group_spacing
-    width = 0.36  # wide enough for the time labels on top of the bars
+    width = 0.42  # wide enough for the time labels on top of the bars
     methods = {
-        "numpy": ("NumPy, AMD EPYC 7642 CPU (1 core)", "#afafaf"),
-        "numpy_mp": ("NumPy MP, AMD EPYC 7642 CPU (12 cores)", "#28557c"),
-        "jax": ("JAX, NVIDIA RTX 4090 GPU", "#369a61"),
+        "numpy": ("NumPy, 1 CPU core", "#afafaf"),
+        "numpy_mp": ("NumPy MP, 12 CPU cores", "#28557c"),
+        "jax": ("JAX, GPU", "#369a61"),
     }
     offsets = {method: (i - 1) * width for i, method in enumerate(methods)}
 
-    def draw_speedup_arrow(x_from, t_from, x_to, t_to, label=None):
-        """Dotted level from the NumPy bar top, then a vertical drop onto the JAX bar."""
+    def draw_speedup_arrow(x_from, t_from, x_to, t_to, label=None, label_beside=False):
+        """Dotted level from the NumPy bar top, then a vertical drop onto the JAX bar.
+
+        The label rests on the dotted level, or with `label_beside` halfway down the arrow.
+        """
         label = label or f"{t_from / t_to:.0f}"
-        x_arrow = x_to + width / 2 + 0.17  # clear of the time label on the JAX bar
+        x_arrow = x_to + width / 2 + 0.21  # clear of the time label on the JAX bar
         ax.plot(
             [x_from + width / 2, x_arrow],
             [t_from, t_from],
@@ -1313,16 +1327,28 @@ def create_speedup_figure(filename="Figure_3_JAX_Speedup", figsize=(3.0, 2.0)):
                 "shrinkB": 0,
             },
         )
-        # Label resting on the dotted level, ending at the arrow
+        if label_beside:
+            x_label, y_label, va = x_arrow - 0.04, np.sqrt(t_from * t_to), "center"
+        else:
+            x_label, y_label, va = x_arrow + 0.02, t_from * 1.08, "bottom"
         ax.text(
-            x_arrow + 0.02,
-            t_from * 1.08,
+            x_label,
+            y_label,
             f"{label}×",
             ha="right",
-            va="bottom",
-            fontsize=6,
+            va=va,
+            fontsize=label_size,
             fontweight="bold",
         )
+
+    # Shifts (points) of the time labels that are wider than their bar and would otherwise
+    # overlap the y-axis or the taller bar on their left
+    label_shifts = {
+        ("numpy", "ToyExample-v2"): 2.5,
+        ("numpy_mp", "Cologne-v1"): 2,
+        ("numpy_mp", "CologneBonnDusseldorf-v1"): 5,
+        ("jax", "CologneBonnDusseldorf-v1"): 3,
+    }
 
     # Rollouts: wall-clock time for 1,000 episodes
     for method, (label, color) in methods.items():
@@ -1336,9 +1362,11 @@ def create_speedup_figure(filename="Figure_3_JAX_Speedup", figsize=(3.0, 2.0)):
             edgecolor=BAR_EDGE,
             linewidth=0.6,
         )
-        ax.bar_label(
-            bars, labels=[format_duration(t) for t in times], padding=1, fontsize=5
+        bar_labels = ax.bar_label(
+            bars, labels=[format_duration(t) for t in times], padding=1, fontsize=label_size
         )
+        for env, bar_label in zip(envs, bar_labels):
+            bar_label.xyann = (label_shifts.get((method, env), 0), 1)
     for i, env in enumerate(envs):
         draw_speedup_arrow(
             x[i] + offsets["numpy"],
@@ -1349,20 +1377,21 @@ def create_speedup_figure(filename="Figure_3_JAX_Speedup", figsize=(3.0, 2.0)):
 
     # Training: end-to-end VDN on CologneBonnDusseldorf, NumPy/EPyMARL vs JAX/JaxMARL
     x_split = x[-1] + 1.15
-    x_train = x_split + 0.6
+    x_train = x_split + 0.75
+    train_offset = 0.3  # the two training bars, apart enough for the time label of the second
     # Hatched and unfilled: same NumPy/JAX colours, marking training rather than rollouts
     train_bars = [
         (
-            x_train - width / 2,
+            x_train - train_offset,
             VDN_TRAINING_TIMES["numpy_epymarl"],
             methods["numpy"][1],
-            "EPyMARL + NumPy IMP-act",
+            "EPyMARL + NumPy",
         ),
         (
-            x_train + width / 2,
+            x_train + train_offset,
             VDN_TRAINING_TIMES["jax_jaxmarl"],
             methods["jax"][1],
-            "JaxMARL + JAX IMP-act",
+            "JaxMARL + JAX",
         ),
     ]
     for x_bar, t, color, framework in train_bars:
@@ -1379,7 +1408,7 @@ def create_speedup_figure(filename="Figure_3_JAX_Speedup", figsize=(3.0, 2.0)):
         bars = ax.bar(
             x_bar, t, 0.85 * width, facecolor="none", edgecolor=BAR_EDGE, linewidth=0.6
         )
-        ax.bar_label(bars, labels=[format_duration(t)], padding=1, fontsize=5)
+        ax.bar_label(bars, labels=[format_duration(t)], padding=1, fontsize=label_size)
         ax.text(
             x_bar,
             1.5,
@@ -1387,7 +1416,7 @@ def create_speedup_figure(filename="Figure_3_JAX_Speedup", figsize=(3.0, 2.0)):
             rotation=90,
             ha="center",
             va="bottom",
-            fontsize=5,
+            fontsize=label_size,
             bbox={"facecolor": "white", "edgecolor": "none", "pad": 0.6},
         )
     draw_speedup_arrow(
@@ -1396,27 +1425,29 @@ def create_speedup_figure(filename="Figure_3_JAX_Speedup", figsize=(3.0, 2.0)):
         train_bars[1][0],
         train_bars[1][1],
         label="90",  # 90.5, reported as ~90 in the paper
+        label_beside=True,
     )
 
     # Partition rollouts and training
     ax.axvline(x_split, color="gray", linestyle="--", linewidth=0.8)
-    for x_text, text in [
-        ((x[0] + x[-1]) / 2, "Environment rollouts (1,000 episodes)"),
-        (x_train, "Training (VDN)"),
+    x_min, x_max = x[0] - 0.65, x_train + 0.85
+    for x_text, text, ha in [
+        (x_min, "Rollouts (1,000 episodes)", "left"),
+        (x_train, "Training (VDN)", "center"),
     ]:
         ax.text(
             x_text,
             1.02,
             text,
             transform=ax.get_xaxis_transform(),
-            ha="center",
+            ha=ha,
             va="bottom",
-            fontsize=7,
+            fontsize=header_size,
         )
 
     ax.set_yscale("log")
     ax.set_ylim(1, 3e7)
-    ax.set_xlim(x[0] - 0.65, x_train + 0.75)
+    ax.set_xlim(x_min, x_max)
     # Human-readable durations instead of powers of ten
     duration_ticks = {
         1: "1 s",
@@ -1428,7 +1459,7 @@ def create_speedup_figure(filename="Figure_3_JAX_Speedup", figsize=(3.0, 2.0)):
         864000: "10 days",
     }
     ax.set_yticks(list(duration_ticks))
-    ax.set_yticklabels(list(duration_ticks.values()), fontsize=6)
+    ax.set_yticklabels(list(duration_ticks.values()), fontsize=label_size)
     ax.yaxis.set_minor_locator(mticker.NullLocator())
     cbd_label = f"{tt('CologneBonn')}\n{tt('Dusseldorf')}\n(178 agents)"
     ax.set_xticks(list(x) + [x_train])
@@ -1439,7 +1470,7 @@ def create_speedup_figure(filename="Figure_3_JAX_Speedup", figsize=(3.0, 2.0)):
             cbd_label,
             cbd_label,
         ],
-        fontsize=6,
+        fontsize=label_size,
     )
     ax.grid(axis="y", which="major", color="#e0e0e0", linewidth=0.4, alpha=0.6)
     ax.set_axisbelow(True)
@@ -1449,7 +1480,7 @@ def create_speedup_figure(filename="Figure_3_JAX_Speedup", figsize=(3.0, 2.0)):
             facecolor="white", edgecolor=BAR_EDGE, hatch="//////", linewidth=0.6
         )
     )
-    labels.append("Training, NVIDIA RTX 4090 GPU (Appendix D)")
+    labels.append("Training, GPU")
     ax.legend(
         handles,
         labels,
@@ -1459,11 +1490,11 @@ def create_speedup_figure(filename="Figure_3_JAX_Speedup", figsize=(3.0, 2.0)):
         handleheight=1.0,
         handletextpad=0.4,
         borderaxespad=0.3,
-        fontsize=5,
+        fontsize=label_size,
     )
 
     FIGURES_DIR.mkdir(parents=True, exist_ok=True)
-    plt.savefig(FIGURES_DIR / f"{filename}.pdf", bbox_inches="tight")
+    plt.savefig(FIGURES_DIR / f"{filename}.pdf")
     plt.close(fig)
     print(f"Figures saved to {FIGURES_DIR}")
 
@@ -1842,10 +1873,13 @@ def main(skip_figure_11=False):
         show_baseline=True,
         show_scatter=False,
         show_percentages=False,
-        y_lims=(-40, 30),
+        y_lims=(-20, 30),
         env_colors=env_colors,
         full_legend=True,
         title_fontsize=8,  # fits the typewriter "Cologne" in the four titles
+        legend_panel=0,
+        legend_loc="lower left",
+        figsize=(5.5, 3.4),
     )
 
     create_plots(

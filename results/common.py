@@ -9,6 +9,7 @@ data before the heavy imports.
 import csv
 import functools
 import os
+import sys
 import tarfile
 import urllib.request
 from pathlib import Path
@@ -36,7 +37,7 @@ ZENODO_FILES_URL = "https://zenodo.org/records/24175731/files"
 def download(name, path):
     """Download the release file `name` to `path`."""
     path.parent.mkdir(parents=True, exist_ok=True)
-    print(f"Downloading {name} from {ZENODO_FILES_URL}")
+    print(f"Downloading {name} from {ZENODO_FILES_URL}", file=sys.stderr)
     partial = path.with_name(f"{path.name}.part")  # renamed once complete
     urllib.request.urlretrieve(f"{ZENODO_FILES_URL}/{name}?download=1", partial)
     partial.rename(path)
@@ -58,13 +59,18 @@ def best_checkpoint(map_name, algorithm, rank=1):
     """
     with open(data_file("results.csv")) as f:
         row = next(
-            r
-            for r in csv.DictReader(f)
-            if r["map_name"] == map_name
-            and r["algorithm"] == algorithm
-            and r["rank"]
-            and int(float(r["rank"])) == rank
+            (
+                r
+                for r in csv.DictReader(f)
+                if r["map_name"] == map_name
+                and r["algorithm"] == algorithm
+                and r["rank"]
+                and int(float(r["rank"])) == rank
+            ),
+            None,
         )
+    if row is None:
+        raise ValueError(f"No released rank-{rank} checkpoint of {algorithm} on {map_name}")
     folder = CHECKPOINT_DIR / row["release_folder"]
     if not folder.exists():
         archive = CHECKPOINT_DIR / row["release_archive"]
@@ -78,6 +84,60 @@ def best_checkpoint(map_name, algorithm, rank=1):
             ]
             tar.extractall(CHECKPOINT_DIR, members=members, filter="data")
     return row, folder
+
+
+# Hyperparameter tuning: base configs (relative to experiments/) and training scripts
+TUNING_CONFIG_DIR = "config/hyper_parameter_tuning/cologne_v1"
+TUNING_SCRIPTS = {
+    "vdn_rnn": "vdn_rnn_road_env.py",
+    "qmix_rnn": "qmix_rnn_road_env.py",
+    "mappo_rnn": "mappo_rnn_road_env.py",
+    "ippo_rnn": "ippo_rnn_road_env.py",
+}
+
+
+def tuning_commands():
+    """Training command of every hyperparameter tuning run, to be run from the repository root.
+
+    A run is the base config of its algorithm with the run's hyperparameters from
+    tuning_results.parquet as overrides. Only keys of the base config are passed, as the file
+    also holds values that the training scripts derive themselves (FC_DIM_SIZE). A column that
+    is empty for some algorithms stores integers and booleans as floats, so whole-number
+    floats are passed as integers and the switches of the base config as booleans.
+    """
+    import pandas as pd
+    from omegaconf import OmegaConf
+
+    tuning = pd.read_parquet(data_file("tuning_results.parquet"))
+    runs = tuning.groupby(["algorithm", "COMBO_ID", "SEED"]).first()
+    base_configs = {
+        algorithm: OmegaConf.load(
+            REPO_ROOT / "experiments" / TUNING_CONFIG_DIR / f"{algorithm}_road_env.yaml"
+        )
+        for algorithm in TUNING_SCRIPTS
+    }
+
+    def restore_type(value, base_value):
+        if isinstance(base_value, bool):
+            return bool(value)
+        if isinstance(value, float) and value.is_integer():
+            return int(value)
+        return value
+
+    commands = []
+    for (algorithm, combo_id, seed), run in runs.iterrows():
+        base = base_configs[algorithm]
+        overrides = [
+            f"{key}={restore_type(value, base[key])}"
+            for key, value in run.dropna().items()
+            if key in base
+        ]
+        commands.append(
+            f"python experiments/{TUNING_SCRIPTS[algorithm]} --config-path {TUNING_CONFIG_DIR} "
+            f"--config-name {algorithm}_road_env SEED={int(seed)} +COMBO_ID={combo_id} "
+            + " ".join(overrides)
+        )
+    return commands
 
 
 # ---------------------------------------------------------------------------
@@ -138,15 +198,25 @@ def best_per_run(data, map_name):
 # Names
 # ---------------------------------------------------------------------------
 # Paper order of the algorithms
-ALGORITHMS = ["vdn_rnn", "vdn_ba_rnn", "qmix_rnn", "pqn_rnn", "mappo_rnn", "ippo_rnn"]
+ALGORITHMS = ["vdn_rnn", "vdn_ba_rnn", "qmix_rnn", "mappo_rnn", "ippo_rnn"]
 ALGORITHM_NAMES = {
     "vdn_rnn": "VDN",
     "qmix_rnn": "QMIX",
-    "pqn_rnn": "PQN-VDN",
     "ippo_rnn": "IPPO",
     "mappo_rnn": "MAPPO",
-    "vdn_ba_rnn": "VDN-BA",
+    "vdn_ba_rnn": r"VDN$_\text{BA}$",
 }
+
+# Measured timings, shared by Figure 3 (create_figures.py) and Table 12 (create_tables.py)
+# Wall-clock time (s) for 1,000 rollout episodes (Appendix D, Table 12)
+ROLLOUT_TIMES = {
+    "ToyExample-v2": {"numpy": 77.1, "numpy_mp": 7.8, "jax": 7.0},
+    "Cologne-v1": {"numpy": 540.0, "numpy_mp": 47.2, "jax": 7.0},
+    "CologneBonnDusseldorf-v1": {"numpy": 6301.3, "numpy_mp": 481.8, "jax": 26.4},
+}
+
+# End-to-end VDN training on CologneBonnDusseldorf (Appendix D): time (s) to 58,752,000 steps
+VDN_TRAINING_TIMES = {"numpy_epymarl": 1_987_397, "jax_jaxmarl": 21_952}
 
 # Budgets of the constrained scenarios from the imp-act presets (budget_amount)
 ENV_BUDGETS = {

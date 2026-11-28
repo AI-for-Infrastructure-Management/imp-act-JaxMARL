@@ -5,8 +5,6 @@ files, if missing, are automatically downloaded from [Zenodo](https://zenodo.org
 to `data/`. Apart from the policy rollouts, everything runs within a few seconds on a CPU.
 
 ```bash
-pip install pyarrow  # reads the .parquet files
-
 python results/create_figures.py   # figures/Figure_3 ... Figure_11, Extra_Figure_*.pdf
 python results/create_tables.py    # tables/*.tex
 ```
@@ -16,8 +14,12 @@ checkpoints and run considerably faster on a GPU. To reproduce the remaining fig
 the rollouts, we provide the `--skip-figure-11` flag. The notebooks are run from this folder
 (`cd results`).
 
-In addition, `create_figures.py` creates `Extra_Figure_*.pdf` and `create_tables.py` creates
-`results_table.tex`, which are not used in the paper.
+In addition, `create_figures.py` creates `Extra_Figure_*.pdf`, which are not used in the paper.
+
+The figures use the fonts Times New Roman and CMU Typewriter Text (on Ubuntu, the packages
+`ttf-mscorefonts-installer` and `fonts-cmu`). Without them, matplotlib falls back to DejaVu Sans.
+If matplotlib has run before the fonts were installed, delete its font cache
+(`fontlist-*.json` in `~/.cache/matplotlib`) so that it finds them.
 
 ## Files
 
@@ -25,8 +27,10 @@ In addition, `create_figures.py` creates `Extra_Figure_*.pdf` and `create_tables
 |---|---|
 | `common.py` | Paths, Zenodo downloads (`data_file`, `best_checkpoint`), the comparison protocol, algorithm names and the plot style |
 | `create_figures.py` | Figures 3–11 |
-| `create_tables.py` | Tables 1 and 14–24; `--only {results,hyperparameters,compute}` builds one group |
+| `create_tables.py` | Tables 1, 12 and 14–24; `--only {results,hyperparameters,compute}` builds one group |
+| `download.py` | Downloads all data files (`data`), or one released checkpoint and prints the command that evaluates it (`checkpoint`) |
 | `get_and_plot_rollouts.py` | Rollouts of a released checkpoint (`RolloutDataGenerator`) or of the heuristic (`HeuristicRolloutDataGenerator`), and plots of an episode (`RolloutPlotter`) |
+| `tuning_commands.py` | Prints the training command of every hyperparameter tuning run |
 | `validate_budget_overrun_rate.py` | Share of timesteps in which the budget constraint changes the policy's actions |
 | `nb_rollout_data.ipynb` | Episode costs, constraints, actions and single-episode trajectories of a policy |
 | `nb_hyperparameter_tuning.ipynb` | Completeness, ranking and sensitivity of the hyperparameter sweep |

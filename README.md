@@ -91,17 +91,17 @@ docker pull omniscientoctopus/imp-act-jaxmarl
 ## Results
 
 ### JAX speedup
-![Figure 3](docs/imgs/imp_act_speedup.png)
+![Figure 3](results/assets/imp_act_speedup.png)
 
 The JAX implementation of IMP-act makes large-scale MARL experiments computationally feasible. When computing 1,000 environment rollouts, GPU-accelerated JAX is up to 239× faster than single-core NumPy. Similarly, end-to-end VDN training on `CologneBonnDusseldorf` with JaxMARL and JAX IMP-act is 90× faster than with EPyMARL and NumPy IMP-act (Figure 3 in the paper).
 
 ### Constrained and unconstrained environments
-![Figure 4](docs/imgs/imp_act_results.png)
+![Figure 4](results/assets/imp_act_results.png)
 
 Under budget constraints, the best MARL policies outperform the heuristic policy H<sub>PS</sub> in all environments, whereas in the unconstrained environments, they offer marginal improvements over H<sub>PS</sub> or fall below it. Each boxplot summarizes the best expected return of each of the 10 training seeds, normalized with respect to H<sub>PS</sub> (ΔR̄<sup>π</sup><sub>0</sub>). VDN<sub>BA</sub> denotes the VDN policy with budget-aware action selection (Figure 4 and Section 6.1 in the paper).
 
 ### Budget scenarios in Cologne
-![Figure 5](docs/imgs/imp_act_cologne_budgets.png)
+![Figure 5](results/assets/imp_act_cologne_budgets.png)
 
 In `Cologne`, the gain over H<sub>PS</sub> shrinks as the global budget decreases from moderate to limited to critical (Figure 5 in the paper).
 

@@ -1,171 +1,55 @@
-# Hyperparameter Tuning on SLURM
+# Hyperparameter tuning
 
-This guide describes how the hyperparameter sweeps for all five algorithms
-(**MAPPO, IPPO, QMIX, VDN, PQN**) are run on a SLURM cluster, and how to
-reproduce them. The same pipeline is used for every algorithm and map; the
-examples below use MAPPO on Cologne-v1.
+The hyperparameters of each algorithm are tuned with a random search. A sweep file defines the search space, `experiments/generate_hyperparameter_search_configs_random.py` samples combinations from it and writes one training config per run, and each config is then trained like any other run. The sweep of the paper is described in [Reproducing_Results.md](Reproducing_Results.md#hyperparameter-tuning).
 
-The pipeline is a **random search** run as independent SLURM jobs, one job per
-hyperparameter combination:
+## Sweep files
 
-```
-sweep config (yaml)
-      │  1. sample combos into a manifest CSV     slurm_scripts/sample_random_search.py
-      ▼
-      │  2. submit one sbatch job per combo       slurm_scripts/launch_hypers_sweep.sh
-      ▼
-training runs on /scratch
-      │  3. sync offline W&B runs (if offline)    slurm_scripts/wand_sync_hypers_sweep.sh
-      ▼
-W&B project (compare runs by test_returned_episode_returns)
-```
+Each algorithm has a sweep file `experiments/config/hyper_parameter_tuning/cologne_v1/{ALG}_sweep.yaml` with a base config `{ALG}_rnn_road_env.yaml` next to it, where `{ALG}` is one of `vdn`, `qmix`, `mappo` and `ippo`. The sampler reads two entries of the sweep file:
 
-## Files involved
+- `parameters`: every hyperparameter is either fixed with `value: x` or searched with `values: [a, b, c]`. A parameter whose name starts with `_` is a group, whose values each set several config keys together. For example, `_MIXER_SIZE` in `qmix_sweep.yaml` couples the embedding and hypernetwork sizes of the QMIX mixer.
+- `SWEEP_SEEDS`: the training seeds. Every combination is trained once per seed, or, without `SWEEP_SEEDS`, once with the `SEED` of the base config.
 
-| File | Purpose |
-|------|---------|
-| `experiments/config/hyper_parameter_tuning/{env}/{alg}_sweep.yaml` | Search space per algorithm and map |
-| `experiments/config/hyper_parameter_tuning/{env}/{alg}_road_env.yaml` | Base config the overrides are applied to |
-| `slurm_scripts/launch_hypers_sweep.sh` | Samples combos and submits the SLURM jobs |
-| `slurm_scripts/sample_random_search.py` | Random sampling into the manifest CSV (called by `launch_hypers_sweep.sh`) |
-| `slurm_scripts/wand_sync_hypers_sweep.sh` | Syncs offline W&B runs to the cloud |
+The remaining entries (`program`, `command`, `method`, `metric`, ...) follow the W&B sweep format and are not used.
 
-## Naming
-
-`ALG` (accepted aliases in parentheses):
-
-| `ALG` | Training script | Sweep yaml |
-|-------|-----------------|------------|
-| `mappo_rnn` (`mappo`) | `experiments/mappo_rnn_road_env.py` | `mappo_sweep.yaml` |
-| `ippo_rnn` (`ippo`) | `experiments/ippo_rnn_road_env.py` | `ippo_sweep.yaml` |
-| `qmix_rnn` (`qmix`) | `experiments/qmix_rnn_road_env.py` | `qmix_sweep.yaml` |
-| `vdn_rnn` (`vdn`) | `experiments/vdn_rnn_road_env.py` | `vdn_sweep.yaml` |
-| `pqn_rnn` (`pqn`, `pqn_vdn_rnn`) | `experiments/pqn_vdn_rnn_road_env.py` | `pqn_sweep.yaml` |
-
-`CONFIG_DIR` (relative to `experiments/config/`), one per map:
-
-- `hyper_parameter_tuning/toy_example_v2` (ToyExample-v2)
-- `hyper_parameter_tuning/cologne_v1` (Cologne-v1)
-- `hyper_parameter_tuning/cologne_bonn_dusseldorf_v1` (CologneBonnDusseldorf-v1)
-
-## 0. One-time setup
-
-The sweep scripts expect a Python 3.10 venv at `.venv` in the repo root, with
-the pinned GPU dependencies of `uv.lock`, the project and the `imp-act`
-submodule installed. Using [uv](https://docs.astral.sh/uv/), from the repo root:
+## Sampling the runs
 
 ```bash
-mkdir -p "/scratch/${USER}/imp-act-jaxmarl/.venv"
-ln -s "/scratch/${USER}/imp-act-jaxmarl/.venv" .venv  # venv on scratch (fast I/O)
-uv sync --all-extras --group cuda                     # pinned versions of the final runs (CUDA JAX build)
-source .venv/bin/activate
+python experiments/generate_hyperparameter_search_configs_random.py \
+    experiments/config/hyper_parameter_tuning/cologne_v1/{ALG}_sweep.yaml --num-samples {N}
 ```
 
-If uv is not available, the same versions can be installed with `python -m venv`
-and pip from `requirements/gpu.txt` (see the README).
-Check GPU visibility on a compute node with
-`python -c 'import jax; print(jax.devices())'`.
+draws `{N}` new combinations, all different from each other, and writes the config of every run to `experiments/config/hyper_parameter_tuning/cologne_v1/{ALG}/`, for example `C0007_seed101.yaml` for combination `C0007` and seed 101. Each config is the base config with the values of the sweep file applied, plus `COMBO_ID` and `SEED`, so it can be trained on its own. Before sampling, the script prints the search space, which helps to catch typos in the sweep file.
 
-## 1. Define the search space
+Configs already in the folder are kept and never sampled again, so running the script again adds `{N}` further combinations, or as many as the search space still holds. The sampler is seeded with `--random-seed` (default 0), so the same seed always gives the same combinations in the same order, also when a sweep is sampled in several steps. The generated folders are not tracked by git, since the command above recreates them.
 
-Each sweep yaml (e.g.
-`experiments/config/hyper_parameter_tuning/cologne_v1/mappo_sweep.yaml`)
-follows the W&B sweep format. Only the `parameters:` block (and optional
-`SWEEP_SEEDS`) is read by the sampler:
+## Training the runs
 
-- `value: x` — fixed for all runs.
-- `values: [a, b, c]` — searched over; the random search samples one entry per combo.
-- `SWEEP_SEEDS: [101, 102, 103]` (top level) — each sampled combo is submitted
-  once per seed, labelled `C0001_1`, `C0001_2`, … This is the standard setup:
-  three seeds per combination (so `N_COMBOS=50` submits 150 jobs), and the
-  best combination is chosen by averaging over seeds — group runs by
-  `COMBO_ID` in W&B. If omitted, each combo runs once with the `SEED` from
-  the base config.
-
-Do not change the fixed values (e.g. `NUM_UPDATES`, `NUM_ENVS`) unless you
-intend to change the experiment: the SLURM time/memory tables in
-`launch_hypers_sweep.sh` were measured for these settings.
-
-## 2. Launch the sweep
-
-`launch_hypers_sweep.sh` takes no arguments — edit the *Manual Configuration* block
-at the top, then run it:
+Each config is trained with the training script of its algorithm,
 
 ```bash
-bash slurm_scripts/launch_hypers_sweep.sh
+python experiments/{SCRIPT} --config-path config/hyper_parameter_tuning/cologne_v1/{ALG} --config-name {RUN}
 ```
 
-| Variable | Meaning |
-|----------|---------|
-| `ALG` | Algorithm, e.g. `mappo_rnn` (see table above) |
-| `CONFIG_DIR` | Map config dir, e.g. `hyper_parameter_tuning/cologne_v1` |
-| `N_COMBOS` | Number of **new** combos to sample and submit per invocation |
-| `RANDOM_SEED` | Seed for the *sampler* (not the training seed) — keep at `0` for reproducibility |
-| `PARTITION`, `ACCOUNT` | **Cluster-specific** — your cluster's GPU partition and project account |
-| `TIME_LIMIT`, `CPUS_PER_TASK`, `MEM_PER_CPU` | Leave empty to use the built-in per-(map, algorithm) resource tables; set to override |
-| `GPUS_PER_TASK` | GPUs per job (default `1`) |
-| `WANDB_MODE` | `offline` (default) if compute nodes have no internet; `online` if they do — then step 3 is not needed |
-| `SCRATCH_ROOT` | Where manifests, run outputs, and checkpoints go (default `/scratch/$USER/imp-act-jaxmarl`) |
+where `{RUN}` is the name of the config without `.yaml`, for example `C0007_seed101`, and `{SCRIPT}` is
 
-What it does:
+| `{ALG}` | `{SCRIPT}` |
+|---|---|
+| `vdn` | `vdn_rnn_road_env.py` |
+| `qmix` | `qmix_rnn_road_env.py` |
+| `mappo` | `mappo_rnn_road_env.py` |
+| `ippo` | `ippo_rnn_road_env.py` |
 
-1. Samples `N_COMBOS` new, unique combos from the sweep yaml and appends them
-   to the **manifest**
-   `${SCRATCH_ROOT}/${CONFIG_DIR}/${SWEEP_NAME}/sampled_configs.csv`
-   (for the example: `.../hyper_parameter_tuning/cologne_v1/mappo_sweep/sampled_configs.csv`).
-   The manifest is the reproducibility record of the sweep — **keep it**.
-2. Resolves the SLURM time limit and memory from the per-(map, algorithm)
-   resource tables inside the script.
-3. Shows the parsed search space (searched vs. fixed parameters, total number
-   of combinations — check it to catch typos in the sweep yaml) and a summary,
-   and asks for confirmation. Then it submits one `sbatch` job per new
-   manifest row. Each job writes everything (Hydra output,
-   checkpoints, W&B files, SLURM logs) to its own directory
-   `${SCRATCH_ROOT}/${CONFIG_DIR}/${SWEEP_NAME}/${run_label}/`.
-
-Each invocation only submits the newly added combos, so to grow a sweep just
-run the script again — e.g. two runs with `N_COMBOS=50` give 100 distinct
-combos. It does *not* detect failed jobs; resubmit those manually if needed.
-
-## 3. Sync results to W&B (offline runs only)
-
-Skip this step if you ran with `WANDB_MODE=online`. Otherwise, from a node
-with internet access (typically the login node), after `wandb login`:
+The runs are independent of each other, so they can be trained in any order and on any number of GPUs, for example as one task of a cluster array job per config. One after another, all runs of VDN are trained with
 
 ```bash
-bash slurm_scripts/wand_sync_hypers_sweep.sh
+for RUN in experiments/config/hyper_parameter_tuning/cologne_v1/vdn/*.yaml; do
+    python experiments/vdn_rnn_road_env.py --config-path config/hyper_parameter_tuning/cologne_v1/vdn \
+        --config-name "$(basename "$RUN" .yaml)"
+done
 ```
 
-Edit its *Manual Configuration* block first: `ALG` and `CONFIG_DIR` must match
-the sweep you launched, and `PROJECT` is the W&B project the runs are uploaded
-into (suggested convention: `{alg}-hypers-sweep-{map}`, e.g.
-`mappo-hypers-sweep-cologne-v1`). The script finds all `offline-run-*`
-directories under the sweep's scratch directory and syncs them in parallel
-(`JOBS` at a time). Already-synced runs are skipped, so it is safe to re-run
-while jobs are still finishing.
+The runs log their evaluations to Weights & Biases (W&B), which the selection below relies on. `ENTITY`, `PROJECT` and `WANDB_MODE` of the config can be overridden on the command line, for example `ENTITY={YOUR_ENTITY}`, or `WANDB_MODE=offline` on machines without internet access, followed by `wandb sync` afterwards.
 
-The best combination per algorithm and map is then selected by comparing runs
-in the W&B project on `test_returned_episode_returns` (each run's `COMBO_ID`
-and `RUN_LABEL` are stored in its config).
+## Selecting the best combination
 
-## Porting to another cluster — checklist
-
-1. Adjust the venv path in step 0 if your cluster's scratch space is not `/scratch/$USER`.
-2. `slurm_scripts/launch_hypers_sweep.sh`: set `PARTITION` and `ACCOUNT`; set `SCRATCH_ROOT` to match step 1; set `WANDB_MODE=online` if your compute nodes have internet access.
-3. The resource tables in `launch_hypers_sweep.sh` were measured on NVIDIA V100 nodes.
-   On slower/faster GPUs adjust `TIME_LIMIT` (or the table entries), not the experiment configs.
-4. `slurm_scripts/wand_sync_hypers_sweep.sh` (offline mode only): set `SCRATCH_ROOT` and your W&B `ENTITY`/`PROJECT`.
-
-## Reproducibility notes
-
-- The manifest CSV (`sampled_configs.csv`) fully determines a sweep: run
-  label, seed, and every Hydra override per job. Archive it alongside the
-  results.
-- Sampling is deterministic given the sweep yaml, `RANDOM_SEED`, and the
-  existing manifest contents.
-- The exact training commands are reconstructible from a manifest row: each
-  field `KEY=value` is passed as a Hydra override to the training script with
-  `--config-path experiments/config/${CONFIG_DIR} --config-name {alg}_road_env`.
-- The chosen best hyperparameters per algorithm/map are frozen in
-  `experiments/config/final_runs/`; see
-  [Reproducing_Results.md](Reproducing_Results.md) for the final seeded runs.
+Every run stores its `COMBO_ID` and `SEED` in its W&B config. We rank the combinations by the mean, over their seeds, of the best `test_returned_episode_returns` of each run, and train the rank-1 combination in the final runs (`experiments/config/final_runs/`). [`results/nb_hyperparameter_tuning.ipynb`](results/nb_hyperparameter_tuning.ipynb) carries out this ranking for the sweep of the paper.
