@@ -352,7 +352,7 @@ class RolloutPlotter:
         fig_width=13,
         ncols=2,
     ):
-        """Per segment, the deterioration and action panels of Figure 11 (f).
+        """Per segment, the deterioration and action panels of Figure 12 (f).
 
         Top: belief (grey), true damage state (black), observation (gold) and unsafe states
         (red dashed). Bottom: proposed and executed actions, with overridden proposals shaded
@@ -453,7 +453,7 @@ class RolloutPlotter:
         plt.show()
 
     def _plot_budget(self, plot_data, segment=None, save_kwargs=None, fig_width=6.5, fig_height=1.9):
-        """Network budget usage over the episode, as in Figure 11 (c).
+        """Network budget usage over the episode, as in Figure 12 (c).
 
         Budget used (%), forced replacements per timestep (red stars with their count) and,
         on the right axis, the proposals the budget rejected across all segments. With

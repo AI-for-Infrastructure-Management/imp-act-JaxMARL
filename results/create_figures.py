@@ -1,11 +1,11 @@
-"""Build the figures of the paper (Figs. 3-11 and the extra figures), written to figures/.
+"""Build the figures of the paper (Figs. 3-12 and the extra figures), written to figures/.
 
-Figure 11 rolls out the best VDN checkpoint, so it needs JAX and the released checkpoint
-(downloaded from Zenodo if missing); --skip-figure-11 builds only the other figures.
+Figure 12 rolls out the best VDN checkpoint, so it needs JAX and the released checkpoint
+(downloaded from Zenodo if missing); --skip-figure-12 builds only the other figures.
 
 Usage:
     python results/create_figures.py
-    python results/create_figures.py --skip-figure-11
+    python results/create_figures.py --skip-figure-12
 """
 
 import argparse
@@ -988,7 +988,7 @@ def save_vdn_figure(fig, filename):
 
 def create_vdn_tuning_figure(
     baseline_heuristic_values,
-    filename="Figure_8_VDN_Tuning_Cologne",
+    filename="Figure_9_VDN_Tuning_Cologne",
     top_n=10,
     figsize=(7.0, 2.8),
 ):
@@ -1167,7 +1167,7 @@ def create_vdn_tuning_figure(
 
 def create_vdn_transfer_figure(
     baseline_heuristic_values,
-    filename="Figure_9_VDN_Rank1_vs_Rank5",
+    filename="Figure_10_VDN_Rank1_vs_Rank5",
     figsize=(3.8, 2.8),
 ):
     """Selected configuration (rank 1) vs. rank 5 on Cologne and CologneBonnDusseldorf,
@@ -1225,7 +1225,7 @@ def create_vdn_transfer_figure(
 
 def create_vdn_cbd_unconstrained_figure(
     baseline_heuristic_values,
-    filename="Figure_10_VDN_CBD_Unconstrained",
+    filename="Figure_11_VDN_CBD_Unconstrained",
     figsize=(3.6, 2.35),
 ):
     """Next-best tuning ranks and variants of the selected VDN configuration on
@@ -1516,7 +1516,7 @@ def create_speedup_figure(filename="Figure_3_JAX_Speedup", figsize=(2.916, 2.215
 
 def create_budget_overrun_figure(
     algorithms=("vdn_rnn", "qmix_rnn", "mappo_rnn", "ippo_rnn"),
-    filename="Figure_Budget_Overrun_Rate",
+    filename="Figure_6_Budget_Overrun_Rate",
     figsize=(2.6, 1.65),
 ):
     """Budget-overrun rate of the best (rank-1) policy per map and algorithm: % of timesteps in
@@ -1562,13 +1562,13 @@ def create_budget_overrun_figure(
     print(f"Figure saved to {FIGURES_DIR / filename}.pdf")
 
 
-# Figure 11: one episode of the best VDN policy on Cologne-v1. The episode and segment were
+# Figure 12: one episode of the best VDN policy on Cologne-v1. The episode and segment were
 # chosen by inspection among episodes near the median return (episode 257 is at the median):
 # the segment's traffic responds to maintenance, the budget rejects several of its proposed
 # repairs, and the environment finally forces a replacement that overrides the policy's major
 # repair.
-def create_figure_11(
-    filename="Figure_11",
+def create_figure_12(
+    filename="Figure_12",
     map_name="Cologne-v1",
     alg="vdn_rnn",
     num_episodes=1_000,
@@ -1872,7 +1872,7 @@ def create_figure_11(
     print(f"Figure saved to {FIGURES_DIR / filename}.pdf")
 
 
-def main(skip_figure_11=False):
+def main(skip_figure_12=False):
     create_speedup_figure()
     create_budget_overrun_figure()
 
@@ -1989,7 +1989,7 @@ def main(skip_figure_11=False):
             for env in ["ToyExample-v2", "Cologne-v1", "CologneBonnDusseldorf-v1"]
         ],
         algorithms_to_plot=curve_algorithms,
-        filename="Figure_6_Training_Curves_Envs_Constrained_vs_Unconstrained",
+        filename="Figure_7_Training_Curves_Envs_Constrained_vs_Unconstrained",
         title_dict=curve_titles,
         row_labels=list(curve_maps.values()),
     )
@@ -2008,19 +2008,19 @@ def main(skip_figure_11=False):
             ["Cologne-v1", "Cologne-v1-critical-budget"],
         ],
         algorithms_to_plot=curve_algorithms,
-        filename="Figure_7_Training_Curves_Cologne_Budgets",
+        filename="Figure_8_Training_Curves_Cologne_Budgets",
         title_dict=budget_titles,
         figsize=(7.0, 5.2),
     )
 
-    if not skip_figure_11:
-        create_figure_11()
+    if not skip_figure_12:
+        create_figure_12()
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
-    parser.add_argument("--skip-figure-11", action="store_true",
-                        help="skip Figure 11, which needs JAX and the released checkpoint")
-    main(skip_figure_11=parser.parse_args().skip_figure_11)
+    parser.add_argument("--skip-figure-12", action="store_true",
+                        help="skip Figure 12, which needs JAX and the released checkpoint")
+    main(skip_figure_12=parser.parse_args().skip_figure_12)
