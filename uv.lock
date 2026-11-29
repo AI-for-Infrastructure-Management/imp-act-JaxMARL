@@ -794,6 +794,96 @@ requires-dist = [
 ]
 
 [[package]]
+name = "imp-act-jaxmarl"
+source = { editable = "." }
+default-groups = ["imp-act"]
+dependencies = [
+    { name = "brax" },
+    { name = "chex" },
+    { name = "flax" },
+    { name = "gymnax" },
+    { name = "jax" },
+    { name = "jaxlib" },
+    { name = "matplotlib" },
+    { name = "mujoco" },
+    { name = "pillow" },
+    { name = "pyyaml" },
+    { name = "safetensors" },
+    { name = "scipy" },
+]
+
+[package.optional-dependencies]
+algs = [
+    { name = "distrax" },
+    { name = "flashbax" },
+    { name = "hydra-core" },
+    { name = "omegaconf" },
+    { name = "optax" },
+    { name = "pandas", extra = ["output-formatting"] },
+    { name = "pettingzoo" },
+    { name = "pyarrow" },
+    { name = "seaborn" },
+    { name = "tqdm" },
+    { name = "wandb" },
+]
+dev = [
+    { name = "pygame" },
+    { name = "pytest" },
+]
+
+[package.dev-dependencies]
+cuda = [
+    { name = "jax", extra = ["cuda12"], marker = "sys_platform == 'linux'" },
+]
+imp-act = [
+    { name = "gymnasium" },
+    { name = "imp-act" },
+    { name = "networkx" },
+    { name = "pre-commit" },
+    { name = "tabulate" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "brax", specifier = "==0.10.3" },
+    { name = "chex", specifier = "==0.1.88" },
+    { name = "distrax", marker = "extra == 'algs'", specifier = "==0.1.5" },
+    { name = "flashbax", marker = "extra == 'algs'", specifier = "==0.1.0" },
+    { name = "flax", specifier = "==0.8.5" },
+    { name = "gymnax", specifier = "==0.0.6" },
+    { name = "hydra-core", marker = "extra == 'algs'", specifier = ">=1.3.2" },
+    { name = "jax", specifier = "==0.4.30" },
+    { name = "jaxlib" },
+    { name = "matplotlib" },
+    { name = "mujoco", specifier = "==3.1.3" },
+    { name = "omegaconf", marker = "extra == 'algs'", specifier = ">=2.3.0" },
+    { name = "optax", marker = "extra == 'algs'", specifier = "==0.2.4" },
+    { name = "pandas", extras = ["output-formatting"], marker = "extra == 'algs'" },
+    { name = "pettingzoo", marker = "extra == 'algs'", specifier = ">=1.24.3" },
+    { name = "pillow" },
+    { name = "pyarrow", marker = "extra == 'algs'" },
+    { name = "pygame", marker = "extra == 'dev'" },
+    { name = "pytest", marker = "extra == 'dev'" },
+    { name = "pyyaml" },
+    { name = "safetensors" },
+    { name = "scipy", specifier = "<=1.12" },
+    { name = "seaborn", marker = "extra == 'algs'", specifier = ">=0.13" },
+    { name = "tqdm", marker = "extra == 'algs'", specifier = ">=4.66.0" },
+    { name = "wandb", marker = "extra == 'algs'" },
+]
+provides-extras = ["algs", "dev"]
+
+[package.metadata.requires-dev]
+cuda = [{ name = "jax", extras = ["cuda12"], marker = "sys_platform == 'linux'", specifier = "==0.4.30" }]
+imp-act = [
+    { name = "gymnasium" },
+    { name = "imp-act", editable = "imp-act" },
+    { name = "networkx" },
+    { name = "pre-commit" },
+    { name = "tabulate" },
+]
+
+[[package]]
 name = "importlib-resources"
 version = "7.1.0"
 source = { registry = "https://pypi.org/simple" }
@@ -903,96 +993,6 @@ wheels = [
     { url = "https://files.pythonhosted.org/packages/c6/e3/97f8edff6f64245a500415be021869522b235e8b38cd930d358b91243583/jaxlib-0.4.30-cp312-cp312-macosx_11_0_arm64.whl", hash = "sha256:57090d33477fd0f0c99dc686274882ea75c44c7d712ae42dd2460b10f896131d", size = 66724768, upload-time = "2024-06-18T14:50:28.951Z" },
     { url = "https://files.pythonhosted.org/packages/4c/c7/ee1f48f8daa409d0ed039e0d8b5ae1a447e53db3acb2ff06239828ad96d5/jaxlib-0.4.30-cp312-cp312-manylinux2014_aarch64.whl", hash = "sha256:0a3850e76278038e21685975a62b622bcf3708485f13125757a0561ee4512940", size = 67800348, upload-time = "2024-06-18T14:50:39.89Z" },
     { url = "https://files.pythonhosted.org/packages/f2/fa/a2dddea0d6965b8e433bb99aeedbe5c8a9b47110c1c4f197a7b6239daf44/jaxlib-0.4.30-cp312-cp312-manylinux2014_x86_64.whl", hash = "sha256:c58a8071c4e00898282118169f6a5a97eb15a79c2897858f3a732b17891c99ab", size = 79674030, upload-time = "2024-06-18T14:51:05.293Z" },
-]
-
-[[package]]
-name = "jaxmarl"
-source = { editable = "." }
-default-groups = ["imp-act"]
-dependencies = [
-    { name = "brax" },
-    { name = "chex" },
-    { name = "flax" },
-    { name = "gymnax" },
-    { name = "jax" },
-    { name = "jaxlib" },
-    { name = "matplotlib" },
-    { name = "mujoco" },
-    { name = "pillow" },
-    { name = "pyyaml" },
-    { name = "safetensors" },
-    { name = "scipy" },
-]
-
-[package.optional-dependencies]
-algs = [
-    { name = "distrax" },
-    { name = "flashbax" },
-    { name = "hydra-core" },
-    { name = "omegaconf" },
-    { name = "optax" },
-    { name = "pandas", extra = ["output-formatting"] },
-    { name = "pettingzoo" },
-    { name = "pyarrow" },
-    { name = "seaborn" },
-    { name = "tqdm" },
-    { name = "wandb" },
-]
-dev = [
-    { name = "pygame" },
-    { name = "pytest" },
-]
-
-[package.dev-dependencies]
-cuda = [
-    { name = "jax", extra = ["cuda12"], marker = "sys_platform == 'linux'" },
-]
-imp-act = [
-    { name = "gymnasium" },
-    { name = "imp-act" },
-    { name = "networkx" },
-    { name = "pre-commit" },
-    { name = "tabulate" },
-]
-
-[package.metadata]
-requires-dist = [
-    { name = "brax", specifier = "==0.10.3" },
-    { name = "chex", specifier = "==0.1.88" },
-    { name = "distrax", marker = "extra == 'algs'", specifier = "==0.1.5" },
-    { name = "flashbax", marker = "extra == 'algs'", specifier = "==0.1.0" },
-    { name = "flax", specifier = "==0.8.5" },
-    { name = "gymnax", specifier = "==0.0.6" },
-    { name = "hydra-core", marker = "extra == 'algs'", specifier = ">=1.3.2" },
-    { name = "jax", specifier = "==0.4.30" },
-    { name = "jaxlib" },
-    { name = "matplotlib" },
-    { name = "mujoco", specifier = "==3.1.3" },
-    { name = "omegaconf", marker = "extra == 'algs'", specifier = ">=2.3.0" },
-    { name = "optax", marker = "extra == 'algs'", specifier = "==0.2.4" },
-    { name = "pandas", extras = ["output-formatting"], marker = "extra == 'algs'" },
-    { name = "pettingzoo", marker = "extra == 'algs'", specifier = ">=1.24.3" },
-    { name = "pillow" },
-    { name = "pyarrow", marker = "extra == 'algs'" },
-    { name = "pygame", marker = "extra == 'dev'" },
-    { name = "pytest", marker = "extra == 'dev'" },
-    { name = "pyyaml" },
-    { name = "safetensors" },
-    { name = "scipy", specifier = "<=1.12" },
-    { name = "seaborn", marker = "extra == 'algs'", specifier = ">=0.13" },
-    { name = "tqdm", marker = "extra == 'algs'", specifier = ">=4.66.0" },
-    { name = "wandb", marker = "extra == 'algs'" },
-]
-provides-extras = ["algs", "dev"]
-
-[package.metadata.requires-dev]
-cuda = [{ name = "jax", extras = ["cuda12"], marker = "sys_platform == 'linux'", specifier = "==0.4.30" }]
-imp-act = [
-    { name = "gymnasium" },
-    { name = "imp-act", editable = "imp-act" },
-    { name = "networkx" },
-    { name = "pre-commit" },
-    { name = "tabulate" },
 ]
 
 [[package]]

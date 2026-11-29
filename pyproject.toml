@@ -10,12 +10,14 @@ include = ['jaxmarl*']
 version = {attr = "jaxmarl.__version__"}
 
 [project]
-name = "jaxmarl"
+name = "imp-act-jaxmarl"
 readme = "README.md"
-description = "Multi-Agent Reinforcement Learning with JAX"
+description = "JaxMARL adapted to IMP-act: MARL baselines, evaluation and results of the IMP-act benchmark"
 authors = [
-    {name = "Foerster Lab for AI Research", email = "arutherford@robots.ox.ac.uk"},
-  ]
+    { name = "Daniel Hettegger", email = "daniel.hettegger@tum.de" },
+    { name = "Prateek Bhustali", email = "p.bhustali@tudelft.nl" },
+    { name = "Pablo G. Morato", email = "pgmd@build.aau.dk" },
+]
 dynamic = ["version"]
 license = {file = "LICENSE"}
 requires-python = ">=3.10"
@@ -67,8 +69,9 @@ dev = [
 ]
 
 [project.urls]
-"Homepage" = "https://github.com/FLAIROx/JaxMARL"
-"Bug Tracker" = "https://github.com/FLAIROx/JaxMARL/issues"
+"Homepage" = "https://github.com/AI-for-Infrastructure-Management/imp-act-JaxMARL"
+"Bug Tracker" = "https://github.com/AI-for-Infrastructure-Management/imp-act-JaxMARL/issues"
+"Upstream (JaxMARL)" = "https://github.com/FLAIROx/JaxMARL"
 
 # uv project settings (uv sync). pip ignores these sections and installs from requirements/ instead.
 [dependency-groups]
