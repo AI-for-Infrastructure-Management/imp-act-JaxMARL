@@ -1,5 +1,11 @@
-wandb/
-tmp/
-outputs/
-results/
-models/
+**/.venv
+**/__pycache__
+**/*.egg-info
+data
+wandb
+tmp
+outputs
+models
+results/data
+results/figures
+results/tables

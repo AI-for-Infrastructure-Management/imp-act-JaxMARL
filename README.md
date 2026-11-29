@@ -3,14 +3,16 @@ This repository integrates the [JaxMARL](https://github.com/FLAIROx/JaxMARL) lib
 
 ## Installation
 
-### 1. Clone the repositories
+### 1. Clone the repository
 
-To clone this repository together with the IMP-act repository, run:
+To clone this repository with IMP-act as a submodule in `./imp-act`, run:
 ```bash
-git clone https://github.com/AI-for-Infrastructure-Management/imp-act-JaxMARL.git
-cd imp-act-JaxMARL && git checkout submission
-git clone https://github.com/AI-for-Infrastructure-Management/imp-act.git
+git clone --branch main --recurse-submodules \
+  https://github.com/AI-for-Infrastructure-Management/imp-act-JaxMARL.git
+cd imp-act-JaxMARL
 ```
+
+The results of the paper are reproduced from the `submission` branch, as described in [Reproducing_Results.md](Reproducing_Results.md).
 
 ### 2. Install the dependencies
 
@@ -65,16 +67,6 @@ pip install --no-deps -e . -e ./imp-act
 - After changing the dependencies in `pyproject.toml`, `uv lock` updates `uv.lock`, and the commands in the headers of `requirements/cpu.txt` and `requirements/gpu.txt` export the new versions for pip.
 </details>
 
-<details>
-<summary>vast.ai GPU instance</summary>
-
-Alternatively, a GPU instance can be created on vast.ai using the pre-built Docker image `omniscientoctopus/imp-act-jaxmarl`. When creating the instance, make sure to filter for GPUs with CUDA >= 12.8. The virtual environment of the image is activated by default, and the installation can then be checked with the examples below,
-
-```bash
-cd /workspace/imp-act-JaxMARL
-```
-</details>
-
 ### 3. Examples
 The following examples check the installation of JaxMARL and of IMP-act with JaxMARL,
 ```bash
@@ -83,10 +75,7 @@ python experiments/example_road_env.py  # checks the IMP-act + JaxMARL installat
 ```
 
 ## Docker Image
-Alternatively, the pre-built Docker image can be pulled from Docker Hub to get started quickly,
-```bash
-docker pull omniscientoctopus/imp-act-jaxmarl
-```
+Alternatively, a Docker image with the GPU version can be built from the local repositories or directly from GitHub, as described in [Docker_README.md](Docker_README.md).
 
 ## Results
 

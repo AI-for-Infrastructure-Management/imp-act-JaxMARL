@@ -1,6 +1,24 @@
 # Reproducing the results
 
-This guide describes how to reproduce the results of the paper "IMP-act: JAX-Accelerated Benchmarks for Multi-Agent Reinforcement Learning for Scaling Infrastructure Management Planning". It covers the training of the MARL algorithms, the hyperparameter tuning, the evaluation of the released checkpoints, the heuristic baselines, and the figures and tables of the paper. Before starting, follow the setup instructions in the [README](README.md) to install the required packages.
+This guide describes how to reproduce the results of the paper "IMP-act: JAX-Accelerated Multi-Agent Reinforcement Learning Benchmarks for Scaling Infrastructure Management Planning". It covers the training of the MARL algorithms, the hyperparameter tuning, the evaluation of the released checkpoints, the heuristic baselines, and the figures and tables of the paper.
+
+# Setup
+
+The results are reproduced from the `submission` branch, which holds the code of the paper and IMP-act as a submodule at the matching commit,
+
+```bash
+git clone --depth 1 --branch submission --recurse-submodules --shallow-submodules \
+  https://github.com/AI-for-Infrastructure-Management/imp-act-JaxMARL.git
+cd imp-act-JaxMARL
+```
+
+The dependencies are then installed with the pinned versions of `uv.lock` as described in the [README](README.md#2-install-the-dependencies). Alternatively, Docker builds an image of the `submission` branch directly from GitHub, which is run as described in [Docker_README.md](Docker_README.md),
+
+```bash
+docker buildx build --platform=linux/amd64 -t imp-act-jaxmarl:submission --load \
+  "https://github.com/AI-for-Infrastructure-Management/imp-act-JaxMARL.git#submission"
+docker run -it --rm --gpus all imp-act-jaxmarl:submission bash
+```
 
 # Training
 
