@@ -1,7 +1,7 @@
 # Results
 
 `create_figures.py` and `create_tables.py` reproduce the figures and tables in the paper. Data
-files, if missing, are automatically downloaded from [Zenodo](https://zenodo.org/records/24662168)
+files, if missing, are automatically downloaded from [Zenodo](https://zenodo.org/records/24663562?preview=1&token=eyJhbGciOiJIUzUxMiJ9.eyJpZCI6ImJkNTNmNzJhLTE0NmItNDcxNy05NTNhLTNlNzM4MGUwZWRjNCIsImRhdGEiOnt9LCJyYW5kb20iOiIwZjFmMGI5MDJmOWQ2MjI5ZTI1ZTliMDliYjlhZTIwZSJ9.2WoAyF3Z2SVa-orNC7j5pO73CyOJE0AEuAmsFxICM0CCkyTjIBRGUMaHjBXyHE4Rn3NIgtksB6Zc2y7F2PtfKQ)
 to `data/`. Apart from the policy rollouts, everything runs within a few seconds on a CPU.
 
 ```bash

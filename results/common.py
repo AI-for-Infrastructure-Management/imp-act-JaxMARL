@@ -30,8 +30,10 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 # ---------------------------------------------------------------------------
 # Zenodo release: data files and checkpoints, downloaded when they are missing
 # ---------------------------------------------------------------------------
-# Anonymous Zenodo record
-ZENODO_FILES_URL = "https://zenodo.org/records/24662168/files"
+# Anonymous Zenodo record, a draft that is read through its preview link until it is published
+ZENODO_FILES_URL = "https://zenodo.org/records/24663562/files"
+# Access token of the preview link; set it to "" once the record is published
+ZENODO_TOKEN = "eyJhbGciOiJIUzUxMiJ9.eyJpZCI6ImJkNTNmNzJhLTE0NmItNDcxNy05NTNhLTNlNzM4MGUwZWRjNCIsImRhdGEiOnt9LCJyYW5kb20iOiIwZjFmMGI5MDJmOWQ2MjI5ZTI1ZTliMDliYjlhZTIwZSJ9.2WoAyF3Z2SVa-orNC7j5pO73CyOJE0AEuAmsFxICM0CCkyTjIBRGUMaHjBXyHE4Rn3NIgtksB6Zc2y7F2PtfKQ"
 
 
 def download(name, path):
@@ -39,7 +41,8 @@ def download(name, path):
     path.parent.mkdir(parents=True, exist_ok=True)
     print(f"Downloading {name} from {ZENODO_FILES_URL}", file=sys.stderr)
     partial = path.with_name(f"{path.name}.part")  # renamed once complete
-    urllib.request.urlretrieve(f"{ZENODO_FILES_URL}/{name}?download=1", partial)
+    query = f"download=1&preview=1&token={ZENODO_TOKEN}" if ZENODO_TOKEN else "download=1"
+    urllib.request.urlretrieve(f"{ZENODO_FILES_URL}/{name}?{query}", partial)
     partial.rename(path)
 
 
