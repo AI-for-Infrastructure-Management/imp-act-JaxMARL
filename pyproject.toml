@@ -75,13 +75,9 @@ dev = [
 
 # uv project settings (uv sync). pip ignores these sections and installs from requirements/ instead.
 [dependency-groups]
-# IMP-act (the submodule in ./imp-act) and the packages of imp-act/requirements/requirements.txt
+# IMP-act from the submodule in ./imp-act
 imp-act = [
   "imp-act",
-  "gymnasium",
-  "networkx",
-  "tabulate",
-  "pre-commit",
 ]
 # CUDA build of JAX for the GPU version (Linux only)
 cuda = [
