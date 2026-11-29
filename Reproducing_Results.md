@@ -82,10 +82,10 @@ For each algorithm, we rank the combinations by the mean, over the 3 seeds, of t
 
 ## Released checkpoints
 
-For each algorithm and environment configuration, we release the best checkpoint of each of the 10 training seeds on [Zenodo](https://zenodo.org/records/24175731), released under the [CC BY 4.0 license](https://creativecommons.org/licenses/by/4.0/). The checkpoints are grouped by the rank of their seed, such that `rank01.tar.gz` holds the best seed of every algorithm and environment configuration. Each archive can be downloaded on its own,
+For each algorithm and environment configuration, we release the best checkpoint of each of the 10 training seeds on [Zenodo](https://zenodo.org/records/24662168), released under the [CC BY 4.0 license](https://creativecommons.org/licenses/by/4.0/). The checkpoints are grouped by the rank of their seed, such that `rank01.tar.gz` holds the best seed of every algorithm and environment configuration. Each archive can be downloaded on its own,
 
 ```bash
-wget "https://zenodo.org/records/24175731/files/rank01.tar.gz?download=1" -O rank01.tar.gz
+wget "https://zenodo.org/records/24662168/files/rank01.tar.gz?download=1" -O rank01.tar.gz
 tar -xzf rank01.tar.gz
 ```
 

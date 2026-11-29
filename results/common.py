@@ -31,7 +31,7 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 # Zenodo release: data files and checkpoints, downloaded when they are missing
 # ---------------------------------------------------------------------------
 # Anonymous Zenodo record
-ZENODO_FILES_URL = "https://zenodo.org/records/24175731/files"
+ZENODO_FILES_URL = "https://zenodo.org/records/24662168/files"
 
 
 def download(name, path):
