@@ -17,36 +17,26 @@ RUN curl -LsSf https://astral.sh/uv/install.sh | sh
 ENV PATH="/root/.cargo/bin:$PATH"
 ENV PATH="/root/.local/bin:/root/.cargo/bin:$PATH"
 
-# Clone repositories
-RUN git clone https://github.com/AI-for-Infrastructure-Management/imp-act-JaxMARL.git && \
-    cd imp-act-JaxMARL && \
-    git checkout main && \
-    git clone https://github.com/AI-for-Infrastructure-Management/imp-act.git && \
-    cd imp-act && \
-    git checkout main
+# Git commands on a local repository mounted into the container (owned by another user)
+RUN git config --global --add safe.directory '*'
 
-# Create venv and install Python 3.10 with uv
-# venv is needed to avoid conflicts with system cuda/python packages
-WORKDIR /workspace/imp-act-JaxMARL
-RUN uv python install 3.10 && uv venv --python 3.10 .venv
+# The venv /opt/venv lies outside the project directory, so that a local repository mounted over
+# /workspace/imp-act-JaxMARL does not hide it; the venv is needed to avoid conflicts with system
+# cuda/python packages
+ENV UV_PROJECT_ENVIRONMENT=/opt/venv
 # make sure Python in this venv is used by default
-ENV PATH="/workspace/imp-act-JaxMARL/.venv/bin:$PATH"
+ENV PATH="/opt/venv/bin:$PATH"
 
-# Install Python Packages
+# Install Python 3.10 and the pinned dependencies of the GPU version (uv.lock, versions of the final
+# runs), first without JaxMARL and IMP-act, so that this layer is reused when only the code changes
+WORKDIR /workspace/imp-act-JaxMARL
+COPY pyproject.toml uv.lock .python-version ./
+COPY imp-act/pyproject.toml imp-act/
+RUN uv sync --frozen --no-cache --all-extras --group cuda --no-install-project --no-install-package imp-act
 
-# 1. Modify Jax dependency for CUDA 
-RUN sed -i 's/jax==\(.*\)/jax[cuda12]==\1/' /workspace/imp-act-JaxMARL/pyproject.toml
-
-# 2. Install JaxMARL
-RUN cd /workspace/imp-act-JaxMARL && \
-    uv pip install --no-cache-dir -e ".[algs]"
-# Undo the Jax dependency modification
-RUN sed -i 's/jax\[cuda12\]==\(.*\)/jax==\1/' /workspace/imp-act-JaxMARL/pyproject.toml
-
-# 3. Install imp-act
-RUN cd /workspace/imp-act-JaxMARL/imp-act && \
-    uv pip install -r requirements/requirements.txt && \
-    uv pip install -e .
+# Copy the local repositories (IMP-act in ./imp-act) and install JaxMARL and IMP-act in editable mode
+COPY . .
+RUN uv sync --frozen --no-cache --all-extras --group cuda
 
 # Clean up
 RUN rm -rf \

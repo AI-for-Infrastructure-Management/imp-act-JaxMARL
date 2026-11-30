@@ -3,7 +3,7 @@ This file was adapted from the original in the process of creating the
 imp-act adaption of JaxMARL under the 
 [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0)
 
-Original file: baselines/QLearning/qmix_rnn.py
+Original file: https://github.com/FLAIROx/JaxMARL/blob/08bf97ffb22f775c8dff77967811eb41922127ea/baselines/QLearning/qmix_rnn.py
 """
 import os
 import copy
@@ -990,7 +990,7 @@ def tune(default_config):
     wandb.agent(sweep_id, wrapped_make_train, count=300)
 
 
-@hydra.main(version_base=None, config_path="./config", config_name="qmix_rnn_road_env")
+@hydra.main(version_base=None, config_path="./config/final_runs", config_name="qmix_rnn_road_env")
 def main(config):
     config = OmegaConf.to_container(config)
 
