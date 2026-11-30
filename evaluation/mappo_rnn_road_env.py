@@ -1,6 +1,6 @@
 """
 This file contains code adapted from the original in the process of creating the imp-act adaption of JaxMARL under the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0)
-Original file: baselines/MAPPO/mappo_rnn_mpe.py
+Original file: https://github.com/FLAIROx/JaxMARL/blob/08bf97ffb22f775c8dff77967811eb41922127ea/baselines/MAPPO/mappo_rnn_mpe.py
 """
 import os
 import logging
@@ -386,7 +386,7 @@ def evaluate_checkpoint(config_eval):
 
 
 @hydra.main(
-    version_base=None, config_path="./config", config_name="eval_mappo_rnn_road_env"
+    version_base=None, config_path="./config", config_name="eval_single_checkpoint"
 )
 def main(config):
     config = OmegaConf.to_container(config)

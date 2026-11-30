@@ -10,12 +10,14 @@ include = ['jaxmarl*']
 version = {attr = "jaxmarl.__version__"}
 
 [project]
-name = "jaxmarl"
+name = "imp-act-jaxmarl"
 readme = "README.md"
-description = "Multi-Agent Reinforcement Learning with JAX"
+description = "JaxMARL adapted to IMP-act: MARL baselines, evaluation and results of the IMP-act benchmark"
 authors = [
-    {name = "Foerster Lab for AI Research", email = "arutherford@robots.ox.ac.uk"},
-  ]
+    { name = "Daniel Hettegger", email = "daniel.hettegger@tum.de" },
+    { name = "Prateek Bhustali", email = "p.bhustali@tudelft.nl" },
+    { name = "Pablo G. Morato", email = "pgmd@build.aau.dk" },
+]
 dynamic = ["version"]
 license = {file = "LICENSE"}
 requires-python = ">=3.10"
@@ -43,6 +45,7 @@ dependencies = [
   "matplotlib",
   "pillow",
   "scipy<=1.12",
+  "pyyaml",
   "gymnax==0.0.6",
 ]
 
@@ -56,6 +59,9 @@ algs = [
   "omegaconf>=2.3.0",
   "pettingzoo>=1.24.3",
   "tqdm>=4.66.0",
+  "pyarrow",
+  "seaborn>=0.13",
+  "pandas[output-formatting]",
 ]
 dev = [
   "pytest",
@@ -63,5 +69,27 @@ dev = [
 ]
 
 [project.urls]
-"Homepage" = "https://github.com/FLAIROx/JaxMARL"
-"Bug Tracker" = "https://github.com/FLAIROx/JaxMARL/issues"
+"Homepage" = "https://github.com/AI-for-Infrastructure-Management/imp-act-JaxMARL"
+"Bug Tracker" = "https://github.com/AI-for-Infrastructure-Management/imp-act-JaxMARL/issues"
+"Upstream (JaxMARL)" = "https://github.com/FLAIROx/JaxMARL"
+
+# uv project settings (uv sync). pip ignores these sections and installs from requirements/ instead.
+[dependency-groups]
+# IMP-act from the submodule in ./imp-act
+imp-act = [
+  "imp-act",
+]
+# CUDA build of JAX for the GPU version (Linux only)
+cuda = [
+  "jax[cuda12]==0.4.30 ; sys_platform == 'linux'",
+]
+
+[tool.uv]
+default-groups = ["imp-act"]
+environments = [
+  "python_version == '3.10' and sys_platform == 'linux'",
+  "python_version == '3.10' and sys_platform == 'darwin'",
+]
+
+[tool.uv.sources]
+imp-act = { path = "imp-act", editable = true }

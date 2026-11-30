@@ -1,64 +1,55 @@
 # This file was adapted from the original in the process of creating the imp-act adaption of JaxMARL under the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0)
 
 # Use a CUDA runtime image
-FROM nvidia/cuda:12.6.2-cudnn-runtime-ubuntu22.04
+FROM nvidia/cuda:12.6.2-base-ubuntu22.04
 
 # Set working directory
 WORKDIR /workspace
 
 # Install system dependencies
 RUN apt-get update && \
-    apt-get install -y wget curl bzip2 vim git build-essential && \
-    apt-get clean && \
+    apt-get install -y --no-install-recommends \
+    wget curl ca-certificates git build-essential bzip2 && \
     rm -rf /var/lib/apt/lists/*
 
-# Install Miniconda
-ENV CONDA_DIR=/opt/conda
-RUN wget https://repo.anaconda.com/miniconda/Miniconda3-latest-Linux-x86_64.sh -O /tmp/miniconda.sh && \
-    bash /tmp/miniconda.sh -b -p $CONDA_DIR && \
-    rm /tmp/miniconda.sh && \
-    $CONDA_DIR/bin/conda init bash
+# Install uv (standalone binary) 
+RUN curl -LsSf https://astral.sh/uv/install.sh | sh
+ENV PATH="/root/.cargo/bin:$PATH"
+ENV PATH="/root/.local/bin:/root/.cargo/bin:$PATH"
 
-# Set PATH so conda is accessible everywhere
-ENV PATH=$CONDA_DIR/bin:$PATH
-SHELL ["/bin/bash", "-c"]
+# Git commands on a local repository mounted into the container (owned by another user)
+RUN git config --global --add safe.directory '*'
 
-# Clone repositories
-RUN git clone https://github.com/AI-for-Infrastructure-Management/imp-act-JaxMARL.git && \
-    cd imp-act-JaxMARL && \
-    git checkout submission && \
-    git clone https://github.com/AI-for-Infrastructure-Management/imp-act.git && \
-    cd imp-act && \
-    git checkout main
+# The venv /opt/venv lies outside the project directory, so that a local repository mounted over
+# /workspace/imp-act-JaxMARL does not hide it; the venv is needed to avoid conflicts with system
+# cuda/python packages
+ENV UV_PROJECT_ENVIRONMENT=/opt/venv
+# make sure Python in this venv is used by default
+ENV PATH="/opt/venv/bin:$PATH"
 
-# Create Conda environment (impact-jaxmarl-env)
-RUN conda env create -f imp-act-JaxMARL/conda_environment.yaml
+# Install Python 3.10 and the pinned dependencies of the GPU version (uv.lock, versions of the final
+# runs), first without JaxMARL and IMP-act, so that this layer is reused when only the code changes
+WORKDIR /workspace/imp-act-JaxMARL
+COPY pyproject.toml uv.lock .python-version ./
+COPY imp-act/pyproject.toml imp-act/
+RUN uv sync --frozen --no-cache --all-extras --group cuda --no-install-project --no-install-package imp-act
 
-# Set conda environment path (for clarity)
-ENV CONDA_DEFAULT_ENV=impact-jaxmarl-env
-ENV PATH=$CONDA_DIR/envs/impact-jaxmarl-env/bin:$PATH
-
-# Install Python Packages
-
-# 1. Modify Jax dependency for CUDA 
-RUN sed -i 's/jax==\(.*\)/jax[cuda12]==\1/' imp-act-JaxMARL/pyproject.toml
-
-# 2. Install JaxMARL
-RUN /bin/bash -c "source $CONDA_DIR/etc/profile.d/conda.sh && \
-    conda activate impact-jaxmarl-env && \
-    cd imp-act-JaxMARL && \
-    pip install --no-cache-dir -e '.[algs]'"
-# Undo the Jax dependency modification
-RUN sed -i 's/jax\[cuda12\]==\(.*\)/jax==\1/' imp-act-JaxMARL/pyproject.toml
-
-# 3. Install imp-act
-RUN /bin/bash -c "source $CONDA_DIR/etc/profile.d/conda.sh && \
-    conda activate impact-jaxmarl-env && \
-    cd imp-act-JaxMARL/imp-act && \
-    poetry install --with dev,vis"
+# Copy the local repositories (IMP-act in ./imp-act) and install JaxMARL and IMP-act in editable mode
+COPY . .
+RUN uv sync --frozen --no-cache --all-extras --group cuda
 
 # Clean up
-RUN rm -rf ~/.cache/pip
+RUN rm -rf \
+    ~/.cache \
+    /root/.cache \
+    /var/lib/apt/lists/* \
+    /tmp/* \
+    /var/tmp/* \
+    /usr/share/doc/* \
+    /usr/share/man/* \
+    /usr/share/info/* \
+    /var/cache/apt/* && \
+    apt-get autoremove -y && apt-get clean
 
-# Persist environment variables
-RUN printenv > /etc/environment
+# Set final working directory
+WORKDIR /workspace/imp-act-JaxMARL
