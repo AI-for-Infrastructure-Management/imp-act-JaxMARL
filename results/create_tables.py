@@ -732,9 +732,9 @@ def write_results_tables():
             (
                 r"\textbf{Cologne}",
                 [
-                    ("Cologne-v1-moderate-budget", "Moderate (300M)"),
-                    ("Cologne-v1", "Limited (200M)"),
                     ("Cologne-v1-critical-budget", "Critical (150M)"),
+                    ("Cologne-v1", "Limited (200M)"),
+                    ("Cologne-v1-moderate-budget", "Moderate (300M)"),
                     ("Cologne-v1-unconstrained", "Unconstrained"),
                 ],
             ),
